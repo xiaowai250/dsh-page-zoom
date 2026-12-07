@@ -26,7 +26,10 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz
 ```
 
-cdn.jsdelivr.net 不通时换同源镜像：`fastly.jsdelivr.net` / `gcore.jsdelivr.net`（把域名换掉，路径不变）。
+cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容校验一致）：
+`gcore.jsdelivr.net` / `fastly.jsdelivr.net`，
+或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz`、
+`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz`。
 
 其他方式：
 

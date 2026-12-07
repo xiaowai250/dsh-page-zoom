@@ -14,10 +14,17 @@
 https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz
 ```
 
-填到 **Plugins → Add plugin**。cdn.jsdelivr.net 也不通时，只换域名、路径不动：
+填到 **Plugins → Add plugin**。下面这些直链都是同一个文件，**逐个实测过，SHA256 全部一致**
+（`FF2E2251…88755`，说明镜像没有改动内容），按响应速度排序，第一个不通就换下一个：
 
-- `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz`
-- `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz`
+| 镜像 | 实测延迟 | 直链 |
+| --- | --- | --- |
+| gcore.jsdelivr.net | 193 ms | `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` |
+| cdn.jsdelivr.net | 203 ms | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` |
+| fastly.jsdelivr.net | 216 ms | `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` |
+| gh-proxy.com | 435 ms | `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` |
+| ghfast.top | 1320 ms | `https://ghfast.top/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` |
+| cdn.statically.io | 2065 ms | `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` |
 
 也可以用命令行装（不用点界面）：
 
@@ -45,13 +52,15 @@ dsh plugin --profile desktop add "https://cdn.jsdelivr.net/gh/xiaowai250/dsh-pag
 
 ## B. 想让对方在 Discover 里看到卡片
 
-对方 **Plugins → Discover** → 添加索引地址（二选一）：
+对方 **Plugins → Discover** → 添加索引地址（按上面镜像表换域名，路径固定）：
 
-- `https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`
-- `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`（国内更快）
+- `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`
+- `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`
 
 然后点「界面缩放 / Page zoom」这个条目的 Install。
-索引里 `versions[0].source` 是钉死的 commit，别人装到的就是 v1.0.0 这份代码。
+索引里 `versions[0].source` 是钉死的 Git commit，所以**点 Install 会 clone github.com** ——
+国内网络下这一步仍可能卡住。Discover 只用于“看见并确认这个插件存在”，
+真正安装请用第 0 节的 tgz 直链。
 
 ## C. 对方没网 / 不方便拉 GitHub：拷文件
 
