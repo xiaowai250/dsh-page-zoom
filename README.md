@@ -26,8 +26,12 @@ root, so the layout viewport is divided by the factor and the page keeps filling
    `dsh-page-zoom`（或精确版本 `dsh-page-zoom@1.0.0`）。
 2. **从插件市场索引安装** — 在 **Plugins → Discover** 里添加索引地址
    `https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`，
-   然后点该条目的 Install。
-3. **从源码安装** — 克隆仓库后，在 **Plugins → Add plugin** 里填本地目录的绝对路径。
+   然后点该条目的 Install。国内访问 GitHub 慢时，可用 jsDelivr 镜像的同一份索引：
+   `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`
+3. **从 Git 源安装** — **Plugins → Add plugin** 里填
+   `git+https://github.com/xiaowai250/dsh-page-zoom.git#<commit>`（commit 见 `market/index.json`，
+   或直接填 `github:xiaowai250/dsh-page-zoom` 取默认分支）。
+4. **从源码安装** — 克隆仓库后，填本地目录的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
 

@@ -1,0 +1,19 @@
+# awesome-dsh-plugin 收录条目（投稿用，不属于 npm 包内容）
+#
+# 提交方式：在 https://github.com/awesome-dsh-plugin/awesome-dsh-plugin 提 PR，
+# 新增一个文件 data/plugins/xiaowai250__dsh-page-zoom.yml，内容就是下面这一段
+# （注释不要复制进去——YAML 里的东西都会成为数据）。
+#
+# 前置条件（CI 自动检查）：
+#   - package.json 声明 dsh.bundle          ✅ 本仓库已声明
+#   - 仓库创建满 1 天                        ⏳ 2026-12-07 创建，2026-12-08 后可提交
+#   - 仓库带 dsh-plugin topic               ✅ 已添加
+#   - category 取值合法                      ✅ ui
+#   - description.en 单行、以句号结尾         ✅
+
+url: https://github.com/xiaowai250/dsh-page-zoom
+name: xiaowai250/dsh-page-zoom
+category: ui
+description:
+  en: Zooms the whole DeepSeek Harness interface like a browser page, with Ctrl+Alt+= / Ctrl+Alt+- / Ctrl+Alt+0.
+  zh: 像浏览器整页缩放一样缩放整个界面，快捷键 Ctrl+Alt+= / Ctrl+Alt+- / Ctrl+Alt+0。
