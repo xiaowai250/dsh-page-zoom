@@ -1,0 +1,60 @@
+{
+  "name": "dsh-page-zoom",
+  "version": "1.0.0",
+  "description": "Page zoom for the DeepSeek Harness web interface: Ctrl+Alt+= zooms in, Ctrl+Alt+- zooms out, Ctrl+Alt+0 resets.",
+  "type": "module",
+  "license": "MIT",
+  "author": "YG",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "page-zoom",
+    "zoom",
+    "accessibility"
+  ],
+  "homepage": "https://github.com/xiaowai250/dsh-page-zoom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaowai250/dsh-page-zoom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xiaowai250/dsh-page-zoom/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "dsh": ">=0.2.0-0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-shortcuts",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

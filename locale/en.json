@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Page zoom",
+    "description": "Zooms the whole interface like a browser page: Ctrl+Alt+= in, Ctrl+Alt+- out, Ctrl+Alt+0 back to 100%.",
+    "detail": "docs/DETAIL.md"
+  }
+}

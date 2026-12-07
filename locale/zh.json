@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "界面缩放",
+    "description": "像浏览器一样缩放整个界面：Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。",
+    "detail": "docs/DETAIL.md"
+  }
+}

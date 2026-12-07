@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "title": {
+    "en": "YG's DeepSeek Harness plugins",
+    "zh": "YG 的 DeepSeek Harness 插件"
+  },
+  "description": {
+    "en": "Interface plugins for the DeepSeek Harness web client, published by YG.",
+    "zh": "YG 发布的 DeepSeek Harness Web 界面插件。"
+  },
+  "metadata": {
+    "categories": {
+      "interface": {
+        "title": {
+          "en": "Interface",
+          "zh": "界面"
+        }
+      }
+    },
+    "labels": {
+      "free": {
+        "title": {
+          "en": "Free",
+          "zh": "免费"
+        }
+      }
+    },
+    "sortKeys": {
+      "added": {
+        "title": {
+          "en": "Added",
+          "zh": "加入时间"
+        },
+        "order": "desc"
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-page-zoom",
+      "title": {
+        "en": "Page zoom",
+        "zh": "界面缩放"
+      },
+      "description": {
+        "en": "Zooms the whole interface like a browser page: Ctrl+Alt+= in, Ctrl+Alt+- out, Ctrl+Alt+0 back to 100%.",
+        "zh": "像浏览器整页缩放一样缩放整个界面：Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。"
+      },
+      "icon": "https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/icon.svg",
+      "author": "YG",
+      "homepage": "https://github.com/xiaowai250/dsh-page-zoom",
+      "repository": {
+        "url": "https://github.com/xiaowai250/dsh-page-zoom"
+      },
+      "metadata": {
+        "category": "interface",
+        "keywords": [
+          "zoom",
+          "page zoom",
+          "interface",
+          "accessibility",
+          "缩放",
+          "界面"
+        ],
+        "labels": [
+          "free"
+        ],
+        "sortKeys": {
+          "added": 1796601600
+        }
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796634081,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}
