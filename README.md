@@ -20,18 +20,25 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 
 ## 安装 / Install
 
-三种方式任选其一：
+**国内网络（推荐，不用 Git、不用 npm）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
-1. **从 npm 安装（推荐）** — 打开 Web 界面侧边栏 **Plugins** → **Add plugin**，填
-   `dsh-page-zoom`（或精确版本 `dsh-page-zoom@1.0.0`）。
-2. **从插件市场索引安装** — 在 **Plugins → Discover** 里添加索引地址
-   `https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`，
-   然后点该条目的 Install。国内访问 GitHub 慢时，可用 jsDelivr 镜像的同一份索引：
-   `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`
-3. **从 Git 源安装** — **Plugins → Add plugin** 里填
-   `git+https://github.com/xiaowai250/dsh-page-zoom.git#<commit>`（commit 见 `market/index.json`，
-   或直接填 `github:xiaowai250/dsh-page-zoom` 取默认分支）。
-4. **从源码安装** — 克隆仓库后，填本地目录的绝对路径。
+```
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz
+```
+
+cdn.jsdelivr.net 不通时换同源镜像：`fastly.jsdelivr.net` / `gcore.jsdelivr.net`（把域名换掉，路径不变）。
+
+其他方式：
+
+1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.0.0`）。
+   包发布到 npm 后，国内会自动走 `registry.npmmirror.com` 镜像。
+2. **从插件市场索引安装** — **Plugins → Discover** 添加索引
+   `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`，
+   然后点该条目的 Install（注意：索引条目指向 Git 源，点安装会 clone github.com，国内可能慢；
+   网络条件一般时优先用上面的 tgz 直链）。
+3. **从 Git 源安装** — 填 `github:xiaowai250/dsh-page-zoom`，或钉死 commit：
+   `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c`。
+4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.0.0.tgz`，Add plugin 里填它的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
 

@@ -5,15 +5,37 @@
 
 ---
 
+## 0. 国内网络：先看这条
+
+`github:` 开头的安装方式本质是 `git clone github.com`，国内大概率卡死或超时 —— 这不是插件的问题。
+国内直接用 jsDelivr 直链，**不经过 Git、不经过 GitHub 页面**：
+
+```
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz
+```
+
+填到 **Plugins → Add plugin**。cdn.jsdelivr.net 也不通时，只换域名、路径不动：
+
+- `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz`
+- `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz`
+
+也可以用命令行装（不用点界面）：
+
+```powershell
+dsh plugin --profile desktop add "https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz"
+```
+
+---
+
 ## A. 对方有网络：一行装（推荐）
 
 在对方电脑的 DSH 里，打开侧边栏 **Plugins → Add plugin**，按可用方式填一个：
 
 | 方式 | 填什么 | 说明 |
 | --- | --- | --- |
-| Git 源（默认分支，最新） | `github:xiaowai250/dsh-page-zoom` | 最简单 |
-| Git 源（钉死版本） | `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c` | 可复现 |
-| 预打包 tgz（无需 git） | `https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` | 6.5 KB，装得最快 |
+| jsDelivr 预打包 tgz（国内首选） | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` | 约 1.7 s，不经 Git |
+| Git 源（默认分支，最新） | `github:xiaowai250/dsh-page-zoom` | 需能访问 github.com |
+| Git 源（钉死版本） | `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c` | 可复现，同样需能访问 GitHub |
 | 市场索引 | 见 B | Discover 里点 Install |
 
 装完在 Plugins 列表能看到「界面缩放 / Page zoom」，`Ctrl+Alt+=` 立即生效，不用重启。
