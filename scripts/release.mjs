@@ -22,7 +22,13 @@ const indexOnly = args.includes('--index-only')
 const bump = args.find((value) => !value.startsWith('--')) ?? 'patch'
 
 const git = (...argv) => execFileSync('git', argv, { encoding: 'utf8' }).trim()
-const run = (command, argv, options = {}) => execFileSync(command, argv, { encoding: 'utf8', ...options }).trim()
+// npm/node are .cmd shims on Windows, so they only resolve through a shell.
+const run = (command, argv, options = {}) =>
+  execFileSync(command, argv, {
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+    ...options,
+  }).trim()
 const say = (message) => console.log(dryRun ? `[dry-run] ${message}` : message)
 
 /** Read the package manifest. */
