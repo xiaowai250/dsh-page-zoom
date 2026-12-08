@@ -24,10 +24,8 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 ## 安装 / Install
 
 **想要「有新版就提示更新」→ 从 npm 安装**（推荐）—— **Plugins → Add plugin** 填 `dsh-page-zoom`
-（或指定版本 `dsh-page-zoom@1.0.1`）。这样每次发新版，插件页会显示「N 个插件可更新」并给出更新按钮。
-
-> 状态：`1.0.1` 尚未上传到 npm（包名未被占用）。上传后本条生效；在此之前请用下面的 tgz 直链，
-> 或从市场索引安装。
+（或钉死版本 `dsh-page-zoom@1.0.1`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
+点开能看到 `从 x.y.z 更新到 a.b.c`、逐步进度，失败会自动回滚。
 
 **国内网络（不用 Git、不用 npm registry）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
@@ -43,7 +41,7 @@ cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容
 其他方式：
 
 1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.0.1`）。
-   包发布到 npm 后，国内会自动走 `registry.npmmirror.com` 镜像。
+   包已在 npm 上，国内会自动走 `registry.npmmirror.com` 镜像。
 2. **从插件市场索引安装** — **Plugins → Discover** 添加索引
    `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`，
    然后点该条目的 Install（注意：索引条目指向 Git 源，点安装会 clone github.com，国内可能慢；
@@ -74,6 +72,10 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
 ```
 
 索引脚本会先 `npm view` 确认该版本**确实在 npm 上**，避免市场卡片指向一个 404 的版本。
+
+发布用的凭据是 npm 账号里一枚 **Granular Access Token**（All packages、Read and write、勾选 Bypass 2FA、90 天有效期），
+写在 `~/.npmrc` 的 `//registry.npmjs.org/:_authToken=`。npm 现已不支持新开 TOTP，账号没有安全密钥时写操作只能走邮箱验证码，
+所以这枚令牌是让 `npm publish` 无需二次验证的关键；到期前重新生成一枚替换即可。
 
 ## 已知限制 / Known limitations
 
