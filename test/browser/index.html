@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>dsh-page-zoom harness</title>
+<style>
+  /* A stand-in for the product shell: fixed viewport, sidebar, content, and a
+     page header shaped like the plugin page's measured sticky header. */
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; font: 14px/1.5 system-ui, sans-serif; background: #111; color: #eee; }
+  #sidebar { width: 240px; flex: none; background: #1b1b1b; padding: 12px; }
+  #main { flex: 1; min-width: 0; overflow: auto; padding: 12px; }
+  #page { max-width: 900px; }
+  #bar { position: sticky; top: 0; background: #161616; }
+  #bar > header { display: block; padding: 8px 0; }
+  [data-plugin-header-part] { display: block; }
+  #toolbar { display: flex; gap: 8px; justify-content: flex-end; }
+  #probe { width: 100px; height: 20px; background: #2b6; }
+  #results { padding-left: 20px; }
+  #results li { font: 12px/1.7 ui-monospace, monospace; }
+  .pass { color: #4ade80; }
+  .fail { color: #f87171; }
+  #summary { font: bold 14px ui-monospace, monospace; margin-top: 12px; }
+</style>
+</head>
+<body>
+<aside id="sidebar">侧边栏 / sidebar</aside>
+<main id="main">
+  <section id="page">
+    <div id="bar">
+      <header>
+        <div data-plugin-header-part="title">界面缩放</div>
+        <div data-plugin-header-part="intro">像浏览器一样缩放整个界面。</div>
+        <div data-plugin-header-part="toolbar" id="toolbar">
+          <button id="addPlugin" type="button">添加插件</button>
+          <button id="refresh" type="button">刷新</button>
+        </div>
+        <div data-plugin-header-part="tabs">全部 / 已安装</div>
+      </header>
+    </div>
+    <p id="probe"></p>
+    <h1>dsh-page-zoom 浏览器实测</h1>
+    <ol id="results"></ol>
+    <p id="summary">running…</p>
+  </section>
+</main>
+<script>
+  // Stand-in for the product module loader: capture the plugin factory.
+  window.__ModuleLoader__ = {
+    load({ id, factory }) {
+      window.__zoomPluginId = id
+      window.__zoomPlugin = factory(() => {
+        throw new Error('client.js requested an unexpected module')
+      })
+    },
+  }
+</script>
+<script src="/client.js"></script>
+<script src="/test/browser/run.js"></script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+/**
+ * Behaviour tests for dsh-page-zoom client half.
+ *
+ * Run: node --test test/client.test.mjs
+ *
+ * The binding-legality checks import the real `dsh-client-shortcuts` protocol
+ * from the installed DSH, so a default the product would reject fails here.
+ */
+import assert from 'node:assert/strict'
+import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import test from 'node:test'
+
+import { createContext, createDom, createModuleLoader, fire, loadPlugin } from './harness.mjs'
+
+const CLIENT_PATH = fileURLToPath(new URL('../client.js', import.meta.url))
+const CLIENT_SOURCE = readFileSync(CLIENT_PATH, 'utf8')
+
+const STORAGE_KEY = 'dsh.pageZoom.v1'
+const COOKIE_KEY = 'dsh.pageZoom'
+
+const RUNTIME_PROFILES = ['desktop:macos', 'desktop:windows', 'desktop:linux', 'web:macos', 'web:windows', 'web:linux']
+
+/**
+ * Load the product's real binding rules from the installed DSH.
+ *
+ * Node refuses type stripping inside `node_modules`, so the two protocol modules
+ * are copied next to the test first; `configuration.ts` reaches for a runtime
+ * helper the copy cannot resolve, so it is rewritten onto a local stub. Returns
+ * undefined when DSH is not installed beside this checkout, and those assertions
+ * then skip instead of guessing.
+ */
+function loadProtocol() {
+  const candidates = [
+    process.env.DSH_CLIENT_SHORTCUTS_SRC,
+    join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'),
+      'Programs', 'DeepSeek Harness', 'resources', 'app', 'dsh', 'node_modules',
+      '@deepseek-ai', 'dsh-client-shortcuts', 'src'),
+  ].filter((value) => typeof value === 'string' && existsSync(join(value, 'binding.ts')))
+  if (candidates.length === 0) return undefined
+  const vendor = join(tmpdir(), 'dsh-page-zoom-test')
+  mkdirSync(vendor, { recursive: true })
+  copyFileSync(join(candidates[0], 'binding.ts'), join(vendor, 'binding.ts'))
+  const configuration = readFileSync(join(candidates[0], 'configuration.ts'), 'utf8')
+    .replace("from '@deepseek-ai/dsh-util-values'", "from './util-values.ts'")
+  writeFileSync(join(vendor, 'configuration.ts'), configuration)
+  writeFileSync(join(vendor, 'util-values.ts'),
+    'export function assertNever(value, what) { throw new Error(`${what}: ${String(value)}`) }\n')
+  return Promise.all([
+    import(pathToFileURL(join(vendor, 'binding.ts')).href),
+    import(pathToFileURL(join(vendor, 'configuration.ts')).href),
+  ]).then(([binding, rules]) => ({ ...binding, ...rules }))
+}
+
+const protocol = await loadProtocol()
+
+/** Boot one plugin instance against fresh stubs. */
+function boot(options = {}) {
+  const dom = createDom(options)
+  for (const [key, value] of Object.entries(options.storage ?? {})) dom.storage.set(key, value)
+  const loader = createModuleLoader()
+  const plugin = loadPlugin(CLIENT_SOURCE, dom, loader)
+  const { ctx, commands } = createContext()
+  plugin.apply(ctx)
+  return { dom, plugin, ctx, commands }
+}
+
+const zoomOf = (dom) => dom.documentElement.style.getPropertyValue('zoom')
+const marked = (dom) => dom.documentElement.hasAttribute('data-page-zoom')
+
+test('registers the three commands and localizes them', () => {
+  const { commands } = boot()
+  assert.deepEqual([...commands.keys()].sort(), ['pageZoom.decrease', 'pageZoom.increase', 'pageZoom.reset'])
+  assert.equal(commands.get('pageZoom.increase').label(), '放大界面')
+  assert.deepEqual(commands.get('pageZoom.increase').aliases, [])
+})
+
+test('declares a legal default for every reachable runtime profile', (t) => {
+  if (protocol === undefined) return t.skip('DSH installation not found')
+  const { commands } = boot()
+  const declared = []
+  for (const command of commands.values()) {
+    for (const profile of RUNTIME_PROFILES) {
+      const binding = command.defaults[profile]
+      if (binding === undefined) continue
+      const [runtime, platform] = profile.split(':')
+      const normalized = protocol.normalizeBinding(binding, platform)
+      declared.push(`${command.id} ${profile}`)
+      // A default the product refuses aborts registration in that shell.
+      assert.equal(protocol.bindingIssue(normalized, runtime, platform), null,
+        `${command.id} ${profile} must be accepted by the shortcut service`)
+      if (runtime === 'web') {
+        assert.equal(protocol.isWebBindingAllowed(normalized, platform), true,
+          `${command.id} ${profile} must be deliverable in a browser`)
+      }
+    }
+  }
+  // Browsers reach the interface on its loopback HTTP address; without a web
+  // default the commands would be unbound there and the keys would do nothing.
+  for (const command of commands.values()) {
+    assert.ok(declared.includes(`${command.id} web:windows`), `${command.id} needs a web:windows default`)
+    assert.ok(declared.includes(`${command.id} web:macos`), `${command.id} needs a web:macos default`)
+  }
+})
+
+test('web:linux stays undeclared because the product blocks primary+alt there', (t) => {
+  if (protocol === undefined) return t.skip('DSH installation not found')
+  const { commands } = boot()
+  const candidate = { code: 'Equal', modifiers: ['primary', 'alt'] }
+  assert.equal(protocol.isWebBindingAllowed(protocol.normalizeBinding(candidate, 'linux'), 'linux'), false)
+  assert.notEqual(protocol.bindingIssue(protocol.normalizeBinding(candidate, 'linux'), 'web', 'linux'), null)
+  assert.equal(commands.get('pageZoom.increase').defaults['web:linux'], undefined)
+})
+
+test('the declared default matches the gesture a real keydown produces', (t) => {
+  if (protocol === undefined) return t.skip('DSH installation not found')
+  const { commands } = boot()
+  const declared = (platform) => protocol.normalizeBinding(
+    commands.get('pageZoom.increase').defaults[`desktop:${platform}`], platform)
+  // `primary` is Control on Windows/Linux and Meta on macOS.
+  assert.equal(protocol.bindingKey(declared('windows')), 'control+alt+Equal')
+  assert.equal(protocol.bindingKey(declared('linux')), 'control+alt+Equal')
+  assert.equal(protocol.bindingKey(declared('macos')), 'alt+meta+Equal')
+  // What the browser reports for Ctrl+Alt+= must land on the same index.
+  const pressed = protocol.bindingKey(protocol.normalizeBinding(
+    { code: 'Equal', modifiers: ['control', 'alt'] }, 'windows'))
+  assert.equal(pressed, protocol.bindingKey(declared('windows')))
+  assert.deepEqual(protocol.presentBinding(declared('windows'), 'windows').keys,
+    ['Ctrl', '+', 'Alt', '+', '='])
+  assert.deepEqual(protocol.presentBinding(declared('windows'), 'windows').aria, 'Control+Alt+=')
+})
+
+test('startup applies the stored factor and injects the header fix stylesheet', () => {
+  const { dom } = boot({ storage: { [STORAGE_KEY]: '1.2' } })
+  assert.equal(zoomOf(dom), '1.2')
+  assert.equal(marked(dom), true)
+  assert.equal(dom.head.children.length, 1)
+  assert.equal(dom.head.children[0].id, 'dsh-page-zoom-header-fix')
+})
+
+test('default startup leaves the document untouched at 100%', () => {
+  const { dom } = boot()
+  assert.equal(zoomOf(dom), '')
+  assert.equal(marked(dom), false)
+})
+
+test('steps by 10% and clamps to 70%..150%', () => {
+  const { dom, commands } = boot()
+  for (let step = 0; step < 20; step += 1) fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '1.5')
+  for (let step = 0; step < 40; step += 1) fire(commands, 'pageZoom.decrease')
+  assert.equal(zoomOf(dom), '0.7')
+  for (let step = 0; step < 3; step += 1) fire(commands, 'pageZoom.increase')
+  // Exactly 100% drops the inline property instead of writing `zoom: 1`.
+  assert.equal(zoomOf(dom), '')
+})
+
+test('reset returns to 100% and drops the marker', () => {
+  const { dom, commands } = boot()
+  fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '1.1')
+  fire(commands, 'pageZoom.reset')
+  assert.equal(zoomOf(dom), '')
+  assert.equal(marked(dom), false)
+})
+
+test('unloading the plugin restores 100% but keeps the preference', () => {
+  const { dom, ctx, commands } = boot()
+  fire(commands, 'pageZoom.decrease')
+  assert.equal(zoomOf(dom), '0.9')
+  assert.equal(dom.storage.get(STORAGE_KEY), '0.9')
+  ctx.dispose()
+  assert.equal(zoomOf(dom), '')
+  assert.equal(dom.storage.get(STORAGE_KEY), '0.9')
+})
+
+test('blank and junk preferences fall back to 100% instead of 70%', () => {
+  // `Number('')` and `Number(' ')` are 0, which a naive clamp turns into 70%.
+  for (const raw of ['', ' ', '\t\n', '0', 'abc', 'null', 'undefined', '-3', 'NaN', 'Infinity']) {
+    const { dom } = boot({ storage: { [STORAGE_KEY]: raw } })
+    assert.equal(zoomOf(dom), '', `raw=${JSON.stringify(raw)}`)
+  }
+})
+
+test('a blocked storage write still zooms', () => {
+  const { dom, commands } = boot()
+  dom.localStorage.setItem = () => {
+    throw new Error('quota')
+  }
+  fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '1.1')
+})
+
+test('the factor is mirrored into a cookie on HTTP pages', () => {
+  const { dom, commands } = boot()
+  fire(commands, 'pageZoom.increase')
+  assert.equal(dom.cookieJar.get(COOKIE_KEY), '1.1')
+  assert.equal(dom.storage.get(STORAGE_KEY), '1.1')
+})
+
+test('a cookie carries the factor across a browser restart on a new port', () => {
+  // The browser surface gets a fresh random loopback port per Host launch, so
+  // localStorage is empty while the cookie (host-wide) still holds the factor.
+  const { dom, commands } = boot()
+  fire(commands, 'pageZoom.decrease')
+  fire(commands, 'pageZoom.decrease')
+  const cookies = Object.fromEntries(dom.cookieJar)
+  const restarted = boot({ cookies })
+  assert.equal(zoomOf(restarted.dom), '0.8')
+})
+
+test('Desktop custom-scheme pages never touch the cookie jar', () => {
+  const { dom, commands } = boot({ protocol: 'dsh-app:' })
+  fire(commands, 'pageZoom.increase')
+  assert.equal(dom.cookieJar.size, 0)
+  assert.equal(dom.storage.get(STORAGE_KEY), '1.1')
+  assert.equal(zoomOf(dom), '1.1')
+})

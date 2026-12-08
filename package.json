@@ -1,7 +1,7 @@
 {
   "name": "dsh-page-zoom",
-  "version": "1.0.0",
-  "description": "Page zoom for the DeepSeek Harness web interface: Ctrl+Alt+= zooms in, Ctrl+Alt+- zooms out, Ctrl+Alt+0 resets.",
+  "version": "1.0.1",
+  "description": "Page zoom for the DeepSeek Harness interface: Ctrl+Alt+= zooms in, Ctrl+Alt+- zooms out, Ctrl+Alt+0 resets.",
   "type": "module",
   "license": "MIT",
   "author": "YG",
@@ -24,6 +24,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/client.test.mjs",
+    "test:browser": "node test/browser/serve.mjs"
   },
   "engines": {
     "dsh": ">=0.2.0-0"

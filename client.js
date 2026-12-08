@@ -1,5 +1,5 @@
 /**
- * Page zoom for the DeepSeek Harness web interface.
+ * Page zoom for the DeepSeek Harness interface.
  *
  * Applies Chromium's CSS `zoom` to the document root. Root zoom divides the
  * layout viewport by the factor, so the page keeps filling the window while the
@@ -16,12 +16,27 @@
  * factor is active the plugin adds `data-page-zoom` on the root and a small
  * stylesheet that turns that measured mode back into a normal, non-sticky
  * header. The header then scrolls with the content instead of collapsing.
+ *
+ * Binding profile: the same physical keys are declared for the Desktop shell and
+ * for the browser runtime, so the commands also work when the interface is opened
+ * on its loopback HTTP address. `web:linux` stays undeclared on purpose — the
+ * shortcut service rejects primary+alt combinations in browsers on Linux, and a
+ * declared default it refuses would abort registration.
+ *
+ * Storage: the factor is written to `localStorage`, which is scoped to the page
+ * origin. Desktop serves the interface from the fixed `dsh-app://app` origin, so
+ * that copy survives a restart. A browser reaches the same Host on a new random
+ * loopback port every launch, where the origin — and with it `localStorage` —
+ * changes; there the factor is mirrored into a cookie, because cookies ignore
+ * the port, and read back from it on the next launch.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-page-zoom',
   factory(require) {
     const NAMESPACE = 'pageZoom';
     const STORAGE_KEY = 'dsh.pageZoom.v1';
+    const COOKIE_NAME = 'dsh.pageZoom';
+    const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
     const MIN = 0.7;
     const MAX = 1.5;
     const STEP = 0.1;
@@ -48,15 +63,48 @@ window.__ModuleLoader__.load({
       document.head.append(style);
     }
 
-    function readFactor() {
+    /**
+     * Accept only a positive finite factor. A stored blank, junk or non-positive
+     * value means "nothing saved": `Number('')` is `0`, which would otherwise be
+     * clamped to 70% and shrink the interface on every start.
+     */
+    function parseFactor(raw) {
+      if (raw === null || raw === undefined) return null;
+      const text = String(raw).trim();
+      if (text === '') return null;
+      const parsed = Number(text);
+      return Number.isFinite(parsed) && parsed > 0 ? clamp(parsed) : null;
+    }
+
+    function readStoredFactor() {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw === null) return 1;
-        const parsed = Number(raw);
-        return Number.isFinite(parsed) ? clamp(parsed) : 1;
+        return parseFactor(window.localStorage.getItem(STORAGE_KEY));
       } catch (_error) {
-        return 1;
+        /* Storage can be denied entirely; the cookie or the default still applies. */
+        return null;
       }
+    }
+
+    function readCookieFactor() {
+      try {
+        const match = new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]*)`).exec(document.cookie);
+        return match === null ? null : parseFactor(decodeURIComponent(match[1]));
+      } catch (_error) {
+        return null;
+      }
+    }
+
+    function writeCookieFactor(value) {
+      try {
+        document.cookie = `${COOKIE_NAME}=${encodeURIComponent(String(value))}`
+          + `; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+      } catch (_error) {
+        /* A blocked cookie only costs the browser-surface persistence. */
+      }
+    }
+
+    function readFactor() {
+      return readStoredFactor() ?? readCookieFactor() ?? 1;
     }
 
     function writeFactor(value) {
@@ -65,6 +113,9 @@ window.__ModuleLoader__.load({
       } catch (_error) {
         /* A blocked storage write only costs persistence, never the zoom. */
       }
+      // Custom-scheme Desktop pages have no cookie jar; only HTTP(S) has one.
+      const protocol = window.location?.protocol;
+      if (protocol === 'http:' || protocol === 'https:') writeCookieFactor(value);
     }
 
     function applyFactor(factor) {
@@ -87,6 +138,8 @@ window.__ModuleLoader__.load({
       'desktop:windows': { code, modifiers: ['primary', 'alt'] },
       'desktop:macos': { code, modifiers: ['primary', 'alt'] },
       'desktop:linux': { code, modifiers: ['primary', 'alt'] },
+      'web:windows': { code, modifiers: ['primary', 'alt'] },
+      'web:macos': { code, modifiers: ['primary', 'alt'] },
     });
 
     return {
@@ -129,7 +182,7 @@ window.__ModuleLoader__.load({
           label: () => t(labelKey),
           aliases: [],
           defaults: defaultBinding(code),
-          regions: ['page', 'editable'],
+          regions: ['page', 'editable', 'terminal'],
           modals: ['settings', 'shortcuts', 'sidebar'],
           resolve: () => ({ status: 'handled', run }),
         });
