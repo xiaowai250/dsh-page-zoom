@@ -23,7 +23,13 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 
 ## 安装 / Install
 
-**国内网络（推荐，不用 Git、不用 npm）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
+**想要「有新版就提示更新」→ 从 npm 安装**（推荐）—— **Plugins → Add plugin** 填 `dsh-page-zoom`
+（或指定版本 `dsh-page-zoom@1.0.1`）。这样每次发新版，插件页会显示「N 个插件可更新」并给出更新按钮。
+
+> 状态：`1.0.1` 尚未上传到 npm（包名未被占用）。上传后本条生效；在此之前请用下面的 tgz 直链，
+> 或从市场索引安装。
+
+**国内网络（不用 Git、不用 npm registry）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
 ```
 https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.1.tgz
@@ -47,6 +53,27 @@ cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容
 4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.0.1.tgz`，Add plugin 里填它的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
+
+## 更新 / Updates
+
+DSH 插件管理器只对**特定安装来源**提供更新提示，按来源区分：
+
+| 安装方式 | 有新版时对方看到什么 |
+| --- | --- |
+| **npm registry**（`dsh-page-zoom`、`dsh-page-zoom@x.y.z`） | 插件页顶部「N 个插件可更新」+ 每条一个「更新」按钮，点开能看到 `从 x.y.z 更新到 a.b.c`、逐步进度、失败自动回滚 |
+| **插件市场索引**（Discover 里 Install，条目源为 npm） | 市场卡片上「将 xxx 更新到 a.b.c」，同样走更新流程 |
+| **Git commit 安装**（`github:...#<40 位 commit>`） | 不会自动发现新 commit；要在更新面板里手填新的 commit 规格 |
+| **tgz 直链 / 本地路径 / `link:`** | 不会提示更新，需手动卸载重装 |
+
+所以本仓库的发版流程就是（`scripts/release.mjs`）：
+
+```powershell
+node scripts/release.mjs patch    # 1.0.1 -> 1.0.2：改 package.json、重打包、提交、推送
+npm publish                       # 上传该版本到 npm
+node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市场索引指向它并推送
+```
+
+索引脚本会先 `npm view` 确认该版本**确实在 npm 上**，避免市场卡片指向一个 404 的版本。
 
 ## 已知限制 / Known limitations
 
