@@ -1,6 +1,6 @@
 {
   "name": "dsh-page-zoom",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Page zoom for the DeepSeek Harness interface: Ctrl+Alt+= zooms in, Ctrl+Alt+- zooms out, Ctrl+Alt+0 resets.",
   "type": "module",
   "license": "MIT",

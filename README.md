@@ -24,23 +24,23 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 ## 安装 / Install
 
 **想要「有新版就提示更新」→ 从 npm 安装**（推荐）—— **Plugins → Add plugin** 填 `dsh-page-zoom`
-（或钉死版本 `dsh-page-zoom@1.0.1`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
+（或钉死版本 `dsh-page-zoom@1.0.2`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
 点开能看到 `从 x.y.z 更新到 a.b.c`、逐步进度，失败会自动回滚。
 
 **国内网络（不用 Git、不用 npm registry）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
 ```
-https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.1.tgz
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz
 ```
 
 cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容校验一致）：
 `gcore.jsdelivr.net` / `fastly.jsdelivr.net`，
-或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.1.tgz`、
-`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.1.tgz`。
+或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.2.tgz`、
+`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.2.tgz`。
 
 其他方式：
 
-1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.0.1`）。
+1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.0.2`）。
    包已在 npm 上，国内会自动走 `registry.npmmirror.com` 镜像。
 2. **从插件市场索引安装** — **Plugins → Discover** 添加索引
    `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`，
@@ -48,7 +48,7 @@ cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容
    网络条件一般时优先用上面的 tgz 直链）。
 3. **从 Git 源安装** — 填 `github:xiaowai250/dsh-page-zoom`，或钉死 commit：
    `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c`（这个 commit 是 1.0.0）。
-4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.0.1.tgz`，Add plugin 里填它的绝对路径。
+4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.0.2.tgz`，Add plugin 里填它的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
 
