@@ -71,6 +71,18 @@
       },
       "versions": [
         {
+          "version": "1.0.1",
+          "publishTimestamp": 1796709525,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/xiaowai250/dsh-page-zoom",
+            "commit": "0c21455a3ecb14702872e706628b31f9fcbc3334"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-0"
+          }
+        },
+        {
           "version": "1.0.0",
           "publishTimestamp": 1796635152,
           "source": {
