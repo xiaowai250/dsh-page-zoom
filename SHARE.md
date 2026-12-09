@@ -1,112 +1,99 @@
-# 转到其他电脑（安装 / 分发说明）
+# 给别人装 dsh-page-zoom（1.0.2）
 
-插件已经上线，别的电脑**不需要**这台机器上的任何东西，走公网装即可。
-下面按「对方有没有网络」分成三种，任选其一。
+一句话：对方在 DSH 里打开 **插件 → 添加插件**，填 `dsh-page-zoom`，装完 `Ctrl+Alt+=` 立刻生效，不用重启。
 
----
-
-## 0. 国内网络：先看这条
-
-`github:` 开头的安装方式本质是 `git clone github.com`，国内大概率卡死或超时 —— 这不是插件的问题。
-国内直接用 jsDelivr 直链，**不经过 Git、不经过 GitHub 页面**：
-
-```
-https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz
-```
-
-填到 **Plugins → Add plugin**。下面这些直链都是同一个文件，**逐个实测过，SHA256 全部一致**
-（`FF2E2251…88755`，说明镜像没有改动内容），按响应速度排序，第一个不通就换下一个：
-
-| 镜像 | 实测延迟 | 直链 |
-| --- | --- | --- |
-| gcore.jsdelivr.net | 193 ms | `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` |
-| cdn.jsdelivr.net | 203 ms | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` |
-| fastly.jsdelivr.net | 216 ms | `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` |
-| gh-proxy.com | 435 ms | `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` |
-| ghfast.top | 1320 ms | `https://ghfast.top/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` |
-| cdn.statically.io | 2065 ms | `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.0.tgz` |
-
-也可以用命令行装（不用点界面）：
-
-```powershell
-dsh plugin --profile desktop add "https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz"
-```
+前置：对方的 DSH 满足 `engines.dsh >= 0.2.0-0`（本插件在 Desktop 0.2.2-rc.5 上实测）。
+版本不够时 DSH 的兼容检查会拦下安装，不会装坏。
 
 ---
 
-## A. 对方有网络：一行装（推荐）
+## 方式一（推荐）：从 npm 装 —— 以后能收到更新提示
 
-在对方电脑的 DSH 里，打开侧边栏 **Plugins → Add plugin**，按可用方式填一个：
+1. 侧边栏 **插件** → 右上 **＋ 添加插件**
+2. 输入框填包名，二选一：
+   - `dsh-page-zoom` —— 跟随最新版（推荐）
+   - `dsh-page-zoom@1.0.2` —— 钉死版本
+3. 安装 → 列表里出现「**界面缩放 / Page zoom** v1.0.2」，开关自动打开
+4. 以后作者发新版，这个页面顶部会出现「**1 个插件可更新**」，点进去能看到
+   `从 1.0.2 更新到 1.0.3`、逐步进度，安装失败会自动回滚到旧版
 
-| 方式 | 填什么 | 说明 |
-| --- | --- | --- |
-| jsDelivr 预打包 tgz（国内首选） | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.0.tgz` | 约 1.7 s，不经 Git |
-| Git 源（默认分支，最新） | `github:xiaowai250/dsh-page-zoom` | 需能访问 github.com |
-| Git 源（钉死版本） | `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c` | 可复现，同样需能访问 GitHub |
-| 市场索引 | 见 B | Discover 里点 Install |
-
-装完在 Plugins 列表能看到「界面缩放 / Page zoom」，`Ctrl+Alt+=` 立即生效，不用重启。
-
-> 前置条件：对方的 DSH 版本满足 `engines.dsh >= 0.2.0-0`（本插件在 0.2.2-rc.5 上验证）。
-> 版本不够时安装会被 DSH 的兼容检查拦下，不会装坏。
-
-## B. 想让对方在 Discover 里看到卡片
-
-对方 **Plugins → Discover** → 添加索引地址（按上面镜像表换域名，路径固定）：
-
-- `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`
-- `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`
-
-然后点「界面缩放 / Page zoom」这个条目的 Install。
-索引里 `versions[0].source` 是钉死的 Git commit，所以**点 Install 会 clone github.com** ——
-国内网络下这一步仍可能卡住。Discover 只用于“看见并确认这个插件存在”，
-真正安装请用第 0 节的 tgz 直链。
-
-## C. 对方没网 / 不方便拉 GitHub：拷文件
-
-1. 把仓库里的 `dist/dsh-page-zoom-1.0.0.tgz` 拷到对方电脑（U 盘、内网共享都行）。
-   文件 SHA256（校验一致才说明没拷坏）：
-
-   ```
-   FF2E2251730B27E2F021FE20A18D5952785C3FC2A390BD36935D31C32B388755
-   ```
-
-   校验命令：`certutil -hashfile dsh-page-zoom-1.0.0.tgz SHA256`
-
-2. 对方在 **Plugins → Add plugin** 里填这个 `.tgz` 的**绝对路径**，例如
-   `C:\Users\someone\Downloads\dsh-page-zoom-1.0.0.tgz`。
-
-3. 也可以直接拷**整个源码目录**（去掉 `node_modules`、`.git`），填目录的绝对路径 —— 
-   DSH 会以 link 方式接入，改代码即时生效，适合让对方帮你调。
-
-tgz 里只有 10 个文件，运行期不需要 npm 依赖：`index.js`、`client.js`、`cordis.patch.yml`、
-`package.json`、`locale/*.json`、`docs/DETAIL.md`、`icon.svg`、`README.md`、`LICENSE`。
+安装来源保持默认的「**默认安装源**」就行：DSH 会同时探测
+`registry.npmjs.org` 和 `registry.npmmirror.com`，谁快用谁 —— 国内网络会自动走 npmmirror，
+不需要手动改 registry。
 
 ---
 
-## 迁移到另一台开发机（继续改这个插件）
+## 方式二：插件市场里点一下
 
-```powershell
-git clone https://github.com/xiaowai250/dsh-page-zoom.git
-cd dsh-page-zoom
-node scripts/validate-market.mjs market/index.json   # 需要 DSH 安装目录，见脚本顶部 DSH_DIR
+**插件市场（Discover）** → 添加索引：
+
+```
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json
 ```
 
-改完 → `npm version patch` → `node scripts/bump-market.mjs --source git` → push → 
-再推索引。完整流程见 [PUBLISH.md](PUBLISH.md)。
+索引不通时换同样路径的镜像：
+`https://gcore.jsdelivr.net/…`、`https://fastly.jsdelivr.net/…`、
+`https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`
 
-## 已验证过的三条链路
+找到「界面缩放 / Page zoom」→ **Install**。这条的源就是 npm，所以同样有更新提示。
 
-| 链路 | 结果 |
+---
+
+## 方式三：npm registry 不通时，用预打包 tgz
+
+**添加插件** 里填下面任意一条，都是同一个文件（10708 字节，
+SHA256 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`），
+不经过 Git、不经过 GitHub 页面，第一个不通就换下一个：
+
+| 镜像 | 直链 |
 | --- | --- |
-| `pnpm add git+https://…#773b4b7` | ✓ 8.1 s，装上 1.0.0 |
-| `pnpm add <本地 .tgz>` | ✓ 1.3 s，10 个文件齐全 |
-| `pnpm add <raw tgz URL>` | ✓ 见验证日志 |
+| gcore.jsdelivr.net | `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz` |
+| cdn.jsdelivr.net | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz` |
+| fastly.jsdelivr.net | `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz` |
+| cdn.statically.io | `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.2.tgz` |
+| gh-proxy.com | `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.2.tgz` |
 
-## 常见问题
+> tgz / 本地目录 / `link:` 这三种装法**不会**提示更新，要更新就重新装一次。
+> 想要更新提示，用方式一或方式二。
 
-- **装完没反应**：确认装的是 web 端（`dsh.client.platform = web`），并且用的是主窗口；
-  Desktop 与 Web 都支持，快捷键冲突时可在「快捷键速查」里改。
-- **`Ctrl+=` 无效**：产品内置的字号快捷键占用了它，本插件用 `Ctrl+Alt` 组合键。
-- **卸载后没恢复 100%**：停用插件会触发 `ctx.effect` 的 cleanup 自动复位；若手动删了文件，
-  在控制台执行 `document.documentElement.style.removeProperty('zoom')` 并刷新。
+---
+
+## 方式四：对方没网 / 不方便联网
+
+1. 把仓库里的 `dist/dsh-page-zoom-1.0.2.tgz` 拷给对方（U 盘、内网共享均可），
+   校验：`certutil -hashfile dsh-page-zoom-1.0.2.tgz SHA256`
+   → 应为 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`
+2. 对方 **添加插件** 里填这个 `.tgz` 的**绝对路径**，例如
+   `C:\Users\someone\Downloads\dsh-page-zoom-1.0.2.tgz`
+3. 也可以直接拷**整个源码目录**（去掉 `node_modules`、`.git`），填目录绝对路径 ——
+   DSH 以 link 方式接入，改代码即时生效，适合让对方帮着调。
+
+tgz 里只有 10 个文件，运行期不需要任何 npm 依赖：
+`index.js`、`client.js`、`cordis.patch.yml`、`package.json`、`locale/{zh,en}.json`、
+`docs/DETAIL.md`、`icon.svg`、`README.md`、`LICENSE`。
+
+---
+
+## 装完怎么确认
+
+- 插件页看到「界面缩放 / Page zoom」，版本 `v1.0.2`，开关为开
+- 按两次 `Ctrl + Alt + =`，整页（字号+间距+控件）明显变大；`Ctrl + Alt + 0` 回到 100%
+- **设置 → 快捷键速查** 里，分组「应用操作」有三条：放大一级 / 缩小一级 / 恢复到 100%，可改键
+
+## 它做什么、不做什么
+
+- 只在 `<html>` 上加 CSS `zoom`，布局视口随之按比例划分，页面仍然填满窗口
+- **不联网**：`client.js` 里没有任何 `fetch` / `XMLHttpRequest` / `WebSocket` / 外部 URL
+- 只用 `localStorage` 存比例；用浏览器打开回环地址时额外写一条 cookie `dsh.pageZoom`
+  （cookie 忽略端口，重启后端口变了也能读回）。桌面端页面源固定 `dsh-app://app`，只走 localStorage
+- 停用或卸载插件会自动把缩放复位到 100%
+
+## 已知限制
+
+- `Ctrl + =` 被产品内置的字号快捷键占用，所以整页缩放用 `Ctrl + Alt` 组合
+- Linux 浏览器端的默认键位会被产品拒绝（`primary+alt`），需要自己在快捷键速查里改
+- `tgz` / 本地目录 / `link:` 安装没有更新提示，这是 DSH 插件管理器的来源判定，不是插件缺陷
+
+## 卸载
+
+插件 → 点该插件 → **卸载**。卸载会自动恢复 100%。
