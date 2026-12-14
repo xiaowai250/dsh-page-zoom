@@ -35,6 +35,12 @@ const RUNTIME_PROFILES = ['desktop:macos', 'desktop:windows', 'desktop:linux', '
 function loadProtocol() {
   const candidates = [
     process.env.DSH_CLIENT_SHORTCUTS_SRC,
+    // Written by scripts/extract-dsh-src.mjs; DSH 0.3 ships inside app.asar, which
+    // plain Node cannot read, so the protocol sources are copied out first.
+    join(fileURLToPath(new URL('.', import.meta.url)), '.dsh-src'),
+    join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'),
+      'Programs', 'DeepSeek Harness', 'resources', 'app.asar', 'dsh', 'node_modules',
+      '@deepseek-ai', 'dsh-client-shortcuts', 'src'),
     join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'),
       'Programs', 'DeepSeek Harness', 'resources', 'app', 'dsh', 'node_modules',
       '@deepseek-ai', 'dsh-client-shortcuts', 'src'),
@@ -144,6 +150,32 @@ test('default startup leaves the document untouched at 100%', () => {
   const { dom } = boot()
   assert.equal(zoomOf(dom), '')
   assert.equal(marked(dom), false)
+})
+
+test('the header fix covers the DSH 0.3 measured-header contract', () => {
+  const { dom } = boot({ storage: { [STORAGE_KEY]: '0.8' } })
+  const style = dom.head.children.find((child) => child.id === 'dsh-page-zoom-header-fix')
+  assert.ok(style !== undefined, 'header fix stylesheet must be injected')
+  const css = style.textContent
+  // DSH 0.3 writes these from rects measured inside the zoomed tree, so a
+  // non-neutralised value is applied twice and collapses the page-bar actions.
+  for (const variable of [
+    '--plugin-header-rest-height',
+    '--plugin-header-paint-height',
+    '--plugin-header-compact-height',
+    '--plugin-header-travel',
+    '--plugin-header-scroll-padding',
+  ]) {
+    assert.ok(css.includes(variable), `header fix must neutralise ${variable}`)
+  }
+  // Structure-agnostic matching: 0.3 renders div[data-plugin-bar] > header.pageHead.
+  assert.ok(css.includes('[data-natural] header'), 'header fix must match the header as a descendant')
+  assert.equal(/\[data-natural\]\s*>\s*header/u.test(css), false,
+    'header fix must not depend on the header being a direct child')
+  // The parts keep their measured offsets only while the bar is in measured mode.
+  assert.ok(css.includes('[data-plugin-header-part]'), 'header fix must normalise the header parts')
+  // macOS keeps the native title-bar clearance on top of the page inset.
+  assert.ok(css.includes('--dsh-frame-top-clearance'), 'header fix must keep the frame clearance')
 })
 
 test('steps by 10% and clamps to 70%..150%', () => {

@@ -45,14 +45,53 @@ window.__ModuleLoader__.load({
     const clamp = (value) => Math.min(MAX, Math.max(MIN, round(value)));
 
     const STYLE_ID = 'dsh-page-zoom-header-fix';
+    /**
+     * DSH >= 0.3 keeps its page header in measured mode: `.pageBar[data-natural]`
+     * is sticky and clips `.pageHead` to `--plugin-header-paint-height`, while
+     * every `[data-plugin-header-part]` is absolutely placed from rects measured
+     * inside the zoomed tree. Those rects already carry the zoom factor and are
+     * written back as CSS lengths, so at any factor but 1 they are applied twice
+     * and the right-hand actions collapse into icon stubs.
+     *
+     * While a non-default factor is active the plugin therefore switches that one
+     * bar back to normal flow: no sticky height, no paint clip, no part offsets,
+     * and the measured variables are neutralised so a re-measure cannot reopen
+     * the gap. Descendant selectors are used on purpose — 0.3 moved the bar into
+     * `div[data-plugin-bar] > header.pageHead`, and a `> header` child selector
+     * would silently stop matching on the next restructure.
+     */
     const HEADER_FIX = `
-      html[data-page-zoom] [data-natural]{position:static !important;height:auto !important}
+      html[data-page-zoom] [data-natural]{
+        position:static !important;
+        height:auto !important;
+        pointer-events:auto !important;
+        --plugin-header-rest-height:auto !important;
+        --plugin-header-paint-height:auto !important;
+        --plugin-header-compact-height:auto !important;
+        --plugin-header-travel:0px !important;
+        --plugin-header-scroll-padding:0px !important;
+      }
       html[data-page-zoom] [data-natural]::before,
       html[data-page-zoom] [data-natural]::after{content:none !important}
-      html[data-page-zoom] [data-natural] > header{height:auto !important;clip-path:none !important;padding-top:var(--plugin-page-top-inset,28px) !important}
-      html[data-page-zoom] [data-natural] > header > :has(> [data-plugin-header-part="title"]){display:block !important}
-      html[data-page-zoom] [data-natural] > header > :first-child{display:block !important}
-      html[data-page-zoom] [data-natural] > header [data-plugin-header-part]{position:static !important;left:auto !important;top:auto !important;width:auto !important;translate:none !important;clip-path:none !important}
+      html[data-page-zoom] [data-natural] header{
+        position:static !important;
+        height:auto !important;
+        clip-path:none !important;
+        padding-top:calc(var(--plugin-page-top-inset,28px) + var(--dsh-frame-top-clearance,0px)) !important;
+      }
+      html[data-page-zoom] [data-natural] header > :first-child{display:block !important}
+      html[data-page-zoom] [data-natural] header > :has(> [data-plugin-header-part="title"]){display:block !important}
+      html[data-page-zoom] [data-natural] header [data-plugin-header-part]{
+        position:static !important;
+        inset:auto !important;
+        left:auto !important;
+        top:auto !important;
+        width:auto !important;
+        max-width:none !important;
+        translate:none !important;
+        transform:none !important;
+        clip-path:none !important;
+      }
     `;
 
     function ensureHeaderFix() {

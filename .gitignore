@@ -3,3 +3,4 @@ node_modules/
 .DS_Store
 Thumbs.db
 test/desktop/results/
+test/.dsh-src/

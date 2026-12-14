@@ -18,7 +18,7 @@ root, so the layout viewport is divided by the factor and the page keeps filling
   用浏览器打开界面的回环地址时，端口每次启动都不同（源随之变化），所以那里还会额外写一份 cookie，
   它忽略端口，重启后同样能读回。
 - 桌面端与浏览器端都带默认键位（Linux 浏览器由产品限制，需手动改键）。
-- 三个动作都出现在「快捷键速查」里，可在设置中改键。
+- 三个动作都出现在「设置 → 通用设置 → 快捷键」里，可改键。
 - 卸载或停用插件时自动恢复 100%。
 
 ## 安装 / Install
@@ -135,7 +135,7 @@ node test/desktop/attach-run.mjs 9333
 
 ## 兼容性 / Compatibility
 
-- `engines.dsh`: `>=0.2.0-0`（在 0.2.2-rc.5 上开发与验证）。
+- `engines.dsh`: `>=0.2.0-0`（在 0.2.2-rc.5 上开发，0.3.0-rc.1 上复验）。
 - 无运行时依赖：Client 半注入 `@deepseek-ai/dsh-client-shortcuts` 与 `@deepseek-ai/dsh-client-locale`，
   两者随 DSH 安装提供，因此包内不声明依赖。
 
