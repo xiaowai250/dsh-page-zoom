@@ -4,3 +4,5 @@ node_modules/
 Thumbs.db
 test/desktop/results/
 test/.dsh-src/
+test/desktop/audit/
+test/diag/probe-page.png

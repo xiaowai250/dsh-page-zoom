@@ -222,7 +222,14 @@ window.__ModuleLoader__.load({
           aliases: [],
           defaults: defaultBinding(code),
           regions: ['page', 'editable', 'terminal'],
-          modals: ['settings', 'shortcuts', 'sidebar'],
+          // The shortcut service only enforces regions and modals when it does not
+          // grant the Desktop shell priority (runtime 'desktop' on Windows/macOS
+          // skips both). In a browser every open dialog is checked, and a dialog
+          // without `data-shortcut-modal` reports the id `other` — the first-run
+          // notice, the add-plugin form, confirmation prompts. Listing the named
+          // dialogs alone leaves zoom dead behind any of those, so `other` is
+          // included on purpose.
+          modals: ['settings', 'shortcuts', 'sidebar', 'other'],
           resolve: () => ({ status: 'handled', run }),
         });
 
