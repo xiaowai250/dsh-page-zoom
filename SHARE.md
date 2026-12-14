@@ -12,7 +12,7 @@
 1. 侧边栏 **插件** → 右上 **＋ 添加插件**
 2. 输入框填包名，二选一：
    - `dsh-page-zoom` —— 跟随最新版（推荐）
-   - `dsh-page-zoom@1.0.2` —— 钉死版本
+   - `dsh-page-zoom@1.0.3` —— 钉死版本
 3. 安装 → 列表里出现「**界面缩放 / Page zoom** v1.0.2」，开关自动打开
 4. 以后作者发新版，这个页面顶部会出现「**1 个插件可更新**」，点进去能看到
    `从旧版更新到新版`、逐步进度，安装失败会自动回滚到旧版
@@ -47,11 +47,11 @@ SHA256 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`），
 
 | 镜像 | 直链 |
 | --- | --- |
-| gcore.jsdelivr.net | `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz` |
-| cdn.jsdelivr.net | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz` |
-| fastly.jsdelivr.net | `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.2.tgz` |
-| cdn.statically.io | `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.2.tgz` |
-| gh-proxy.com | `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.2.tgz` |
+| gcore.jsdelivr.net | `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.3.tgz` |
+| cdn.jsdelivr.net | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.3.tgz` |
+| fastly.jsdelivr.net | `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.3.tgz` |
+| cdn.statically.io | `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.3.tgz` |
+| gh-proxy.com | `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.3.tgz` |
 
 > tgz / 本地目录 / `link:` 这三种装法**不会**提示更新，要更新就重新装一次。
 > 想要更新提示，用方式一或方式二。
@@ -60,11 +60,11 @@ SHA256 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`），
 
 ## 方式四：对方没网 / 不方便联网
 
-1. 把仓库里的 `dist/dsh-page-zoom-1.0.2.tgz` 拷给对方（U 盘、内网共享均可），
-   校验：`certutil -hashfile dsh-page-zoom-1.0.2.tgz SHA256`
+1. 把仓库里的 `dist/dsh-page-zoom-1.0.3.tgz` 拷给对方（U 盘、内网共享均可），
+   校验：`certutil -hashfile dsh-page-zoom-1.0.3.tgz SHA256`
    → 应为 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`
 2. 对方 **添加插件** 里填这个 `.tgz` 的**绝对路径**，例如
-   `C:\Users\someone\Downloads\dsh-page-zoom-1.0.2.tgz`
+   `C:\Users\someone\Downloads\dsh-page-zoom-1.0.3.tgz`
 3. 也可以直接拷**整个源码目录**（去掉 `node_modules`、`.git`），填目录绝对路径 ——
    DSH 以 link 方式接入，改代码即时生效，适合让对方帮着调。
 
