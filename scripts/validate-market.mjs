@@ -11,10 +11,20 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
-const DSH_DIR = process.env.DSH_DIR
-  ?? 'C:/Users/test1/AppData/Local/Programs/DeepSeek Harness/resources/app/dsh'
-const validatorUrl = pathToFileURL(resolve(DSH_DIR, 'node_modules/@deepseek-ai/dsh-plugin-market-index/lib/index.js')).href
-const { parseMarketIndex, marketInstallTarget } = await import(validatorUrl)
+import { loadValidator, structuralCheck } from './market-validator.mjs'
+
+// DSH 0.3 keeps the validator inside app.asar, which plain Node cannot import.
+// Fall back to the structural check and a matching install-spec derivation.
+const validator = await loadValidator()
+const parseMarketIndex = validator?.parseMarketIndex ?? ((value) => {
+  structuralCheck(value)
+  return value
+})
+const marketInstallTarget = validator?.marketInstallTarget ?? ((name, version) => (
+  version.source.type === 'npm'
+    ? { spec: `${name}@${version.version}`, registry: version.source.registry }
+    : { spec: `git+${version.source.url}.git#${version.source.commit}` }
+))
 
 const file = resolve(process.argv[2] ?? 'market/index.json')
 const text = await readFile(file, 'utf8')

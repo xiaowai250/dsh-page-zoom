@@ -13,10 +13,15 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { resolve } from 'node:path'
 
-const DSH_DIR = process.env.DSH_DIR
-  ?? 'C:/Users/test1/AppData/Local/Programs/DeepSeek Harness/resources/app/dsh'
-const validatorPath = resolve(DSH_DIR, 'node_modules/@deepseek-ai/dsh-plugin-market-index/lib/index.js')
-const { parseMarketIndex } = await import(new URL(`file:///${validatorPath.replace(/\\/g, '/')}`).href)
+import { loadValidator, structuralCheck } from './market-validator.mjs'
+
+// DSH 0.3 ships the validator inside app.asar, which plain Node cannot import;
+// fall back to the structural check so a release never dies on that.
+const validator = await loadValidator()
+const parseMarketIndex = validator?.parseMarketIndex ?? ((value) => {
+  structuralCheck(value)
+  return value
+})
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
