@@ -46,10 +46,22 @@
 </main>
 <script>
   // Stand-in for the product module loader: capture the plugin factory.
+  // The real host provides React from its frozen shared module table; this
+  // minimal stand-in only needs the element factory and external-store hook
+  // read at boot. The slot UI itself is exercised against real DSH in
+  // test/desktop/indicator-run.mjs.
   window.__ModuleLoader__ = {
     load({ id, factory }) {
       window.__zoomPluginId = id
-      window.__zoomPlugin = factory(() => {
+      window.__zoomPlugin = factory((name) => {
+        if (name === 'react') return {
+          createElement(type, props, ...children) {
+            return { type, props: props || {}, children: children.flat(Infinity) }
+          },
+          useSyncExternalStore(subscribe, getSnapshot) {
+            return getSnapshot()
+          },
+        }
         throw new Error('client.js requested an unexpected module')
       })
     },

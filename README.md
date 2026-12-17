@@ -1,11 +1,11 @@
 # dsh-page-zoom
 
-像浏览器整页缩放一样缩放 DeepSeek Harness 整个界面：字号、间距、控件一起变化，而不是只改字号。当前版本 **1.1.1**，缩放范围 **70%–200%**；活跃会话里的「环境」卡片、输入区与右侧栏均已做高倍率适配。
+像浏览器整页缩放一样缩放 DeepSeek Harness 整个界面：字号、间距、控件一起变化，而不是只改字号。当前版本 **1.2.0**，缩放范围 **70%–200%**；活跃会话里的「环境」卡片、输入区与右侧栏均已做高倍率适配，并实时显示当前缩放百分比。
 
 Page zoom for the DeepSeek Harness web interface. Scaling is applied as CSS `zoom` on the document
 root, so the layout viewport is divided by the factor and the page keeps filling the window.
 
-> 1.1.1 已发布到 npm registry 并推送到 GitHub `main`，在 DSH Desktop **0.3.0-rc.3** 的空白界面与真实活跃会话上完成真机回归。其他机器可在 **插件 → 添加插件** 直接填 `dsh-page-zoom`（或钉死 `dsh-page-zoom@1.1.1`）。
+> 1.2.0 已发布到 npm registry 并推送到 GitHub `main`。新增的实时读数在 DSH Desktop **0.3.0-rc.3** 隔离实例完成 40/40 项真机回归；1.1.1 的 32 项兼容回归与 156 项活跃会话回归是此前基线。其他机器可在 **插件 → 添加插件** 直接填 `dsh-page-zoom`（或钉死 `dsh-page-zoom@1.2.0`）。
 
 ## 快捷键 / Shortcuts
 
@@ -23,26 +23,34 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 - 三个动作都出现在「设置 → 通用设置 → 快捷键」里，可改键。
 - 卸载或停用插件时自动恢复 100%。
 
+## 实时缩放读数 / Live zoom readout
+
+- **侧栏展开时**：在左侧边栏底部、设置入口上方新增一行原生风格的状态：放大镜 +「界面缩放 / Page zoom」+ 当前百分比胶囊。100% 时是低调的描边胶囊；非 100% 时胶囊反色为当前主题的强调色，一眼能分辨“已缩放”和“已复位”。
+- **右侧 Windows 标题栏收起后**：DSH 会把整个侧边栏脚隐藏，此时读数自动切到顶部空白带正中的同源紧凑胶囊，仍然保留文字和百分比；不拦截鼠标、不进入 Tab 顺序，也不会挡住左上菜单或下方会话控件。
+- 读数直接订阅驱动 `zoom` 的同一个因子：每按一次快捷键都立即更新，70%–200% 边界、`Ctrl+Alt+0` 复位和刷新后自动恢复都会如实显示；不存在第二份比例状态。
+- 100% 也会明确显示 `100%`。仅当前可见的那一份进入可访问性树，带有 `role="status"`、`aria-live="polite"`、`aria-atomic="true"` 和本地化的 `aria-label` / 悬停提示；它不可点击，也不新增命令。
+- 使用宿主已分配的 `sidebar.footer.action` 槽位和 `shell.overlay` 槽位、React 19 外部存储订阅与 DSH 主题别名，自动跟随明暗主题和中英文界面，不读取其他插件的 DOM。宿主没有 `slots` 服务时只跳过读数，缩放快捷键仍可用。
+
 ## 安装 / Install
 
 **想要「有新版就提示更新」→ 从 npm 安装**（推荐）—— **Plugins → Add plugin** 填 `dsh-page-zoom`
-（或钉死版本 `dsh-page-zoom@1.1.1`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
+（或钉死版本 `dsh-page-zoom@1.2.0`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
 点开能看到 `从 x.y.z 更新到 a.b.c`、逐步进度，失败会自动回滚。
 
 **国内网络（不用 Git、不用 npm registry）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
 ```
-https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.1.1.tgz
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.2.0.tgz
 ```
 
 cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容校验一致）：
 `gcore.jsdelivr.net` / `fastly.jsdelivr.net`，
-或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.1.tgz`、
-`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.1.tgz`。
+或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.2.0.tgz`、
+`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.2.0.tgz`。
 
 其他方式：
 
-1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.1.1`）。
+1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.2.0`）。
    包已在 npm 上，国内会自动走 `registry.npmmirror.com` 镜像。
 2. **从插件市场索引安装** — **Plugins → Discover** 添加索引
    `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`，
@@ -50,7 +58,7 @@ cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容
    网络条件一般时优先用上面的 tgz 直链）。
 3. **从 Git 源安装** — 填 `github:xiaowai250/dsh-page-zoom`，或钉死 commit：
    `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c`（这个 commit 是 1.0.0）。
-4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.1.1.tgz`，Add plugin 里填它的绝对路径。
+4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.2.0.tgz`，Add plugin 里填它的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
 
@@ -91,6 +99,7 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
 - 只在主窗口生效。
 - 浏览器端只在 Windows / macOS 上带默认键位：产品会拒绝浏览器里 Linux 的 `Ctrl` + `Alt` 组合，
   该平台需要在「快捷键」里自己指定一个可用组合。
+- 实时读数使用 DSH 0.3 的 Client `slots` 服务；没有该服务的旧宿主上三个快捷键照常工作，只是不显示读数。Windows 收起侧栏的标题栏副本只在检测到 `data-windows-titlebar` 与 `data-sidebar-collapsed="true"` 时显示。
 
 ## 工作原理 / How it works
 
@@ -110,12 +119,14 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
    插件只对宿主公式本来为正的结果乘 `1.05` 越过 `1px` 门槛（零仍是零）。190%+ 在宽窗口进入 `packed`：
    临时放开宿主的 `--dsh-chat-end-reserve-max`，让宿主自己把面板与输入区排开；离开该档位或回到 100% 即清除。
 
+实时读数通过 `ctx.inject(['slots'], …)` 可选接入：`sidebar.footer.action` 提供展开态底部状态行，`shell.overlay` 提供 Windows 收起态的标题栏胶囊。两者共用 `React.useSyncExternalStore` 订阅同一个闭包因子与 `Set` 监听器；设置、复位、卸载时同步更新或释放。标题栏副本平时是 `display:none` 并设 `pointer-events:none`，仅在宿主的 Windows 收起框架上显示，因此任意时刻只有一份可见、可读的读数。
+
 三个命令同时声明桌面端与浏览器端默认键位（Linux 浏览器例外，见上）；比例先写 `localStorage`，
 在 HTTP(S) 页面上再写一份同名 cookie，让浏览器端换端口重启后也能读回。
 
 ## 测试 / Tests
 
-五层验证；前三层不需要 DSH 在跑，后两层在隔离的真实 Desktop 实例上跑：
+六层验证；前三层不需要 DSH 在跑，后三层在隔离的真实 Desktop 实例上跑：
 
 **1. 纯 Node 逻辑测试**（`npm test`）——用最小 DOM 桩驱动 `client.js`，并从已安装的 DSH 里取真实的绑定规则
 （`normalizeBinding` / `bindingKey` / `bindingIssue` / `isWebBindingAllowed`）校验默认键位，避免“产品会拒绝的默认键位”这类回归。
@@ -124,7 +135,7 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
 node --test test/client.test.mjs
 ```
 
-找不到 DSH 安装目录时，依赖真实规则的两条断言会自动跳过（可用 `DSH_CLIENT_SHORTCUTS_SRC` 指定 `dsh-client-shortcuts/src` 路径）。
+找不到 DSH 安装目录时，依赖真实规则的两条断言会自动跳过（可用 `DSH_CLIENT_SHORTCUTS_SRC` 指定 `dsh-client-shortcuts/src` 路径）。1.2.0 起共 **24** 项，包括外部存储订阅、展开/收起两种读数、中英文与提示文案、100%→200%→70% 数值、样式令牌、卸载清理以及无 `slots` 时的降级。
 
 **2. 真浏览器界面测试**（`npm run test:browser`，然后打开 `http://127.0.0.1:8899/test/browser/index.html`）——
 在真实 Chromium 里加载真正的 `client.js`，验证 DOM 桩测不到的东西：`getComputedStyle(html).zoom`、
@@ -170,12 +181,18 @@ node test/desktop/chat-panel-run.mjs --port 9344
 输入区右缘与卡片左缘留有空隙且不重叠、输入区相对自己的 composer seat 居中、页面无滚动溢出。
 用户实际反馈的 110%–200% 及 70%–90% 共 **156/156** 项通过；问题分析与数据见 `docs/CHAT-PANEL-1.1.1.md`。
 
+**6. 实时缩放读数真机回归**（隔离 Desktop 实例已安装候选包；窗口保持可见）：
+
+```powershell
+node test/desktop/indicator-run.mjs --port 9341
+```
+
+用真实 `Ctrl+Alt+=/-/0` 键序验证：展开态 100% 显示底部状态并避开设置入口；收起 Windows 侧栏后只显示标题栏副本且可穿透；70%–200% 每一档同步更新数值、可访问名称、提示、居中位置，无页面溢出；200% 反色强调与复位恢复；刷新后从 `localStorage` 直接显示 150%。在 1280×820 隔离窗口对最终 `1.2.0` tarball 实测 **40/40** 通过，报告与六张截图为 `test/desktop/results/indicator-1.2.0-final/report.json`，归纳见 `docs/INDICATOR-1.2.0.md`。
+
 ## 兼容性 / Compatibility
 
-- `engines.dsh`: `>=0.2.0-0`，范围未收紧；**1.1.1 的完整真机回归在 Desktop 0.3.0-rc.3、Windows 10、2560×1400 窗口**完成（空白/插件/设置/右侧栏 32 项 + 活跃会话环境面板与输入区 156 项），
-  0.2.x 旧版本未在本次重新跑真机回归。
-- 无运行时依赖：Client 半注入 `@deepseek-ai/dsh-client-shortcuts` 与 `@deepseek-ai/dsh-client-locale`，
-  两者随 DSH 安装提供，因此包内不声明依赖。
+- `engines.dsh`: `>=0.2.0-0`，范围未收紧。**1.2.0 的读数真机回归在 Desktop 0.3.0-rc.3、Windows 10、1280×820 隔离窗口**完成，40/40 通过；底层缩放、页头修复、右栏/弹窗补偿与环境面板停靠代码自 1.1.1 起未改，1.1.1 当时在 2560×1400 完成 32+156 项回归。0.2.x 旧版本未重新跑真机，其中无 `slots` 的宿主按设计仅不含读数。
+- 无 npm 运行时依赖：Client 半注入 `@deepseek-ai/dsh-client-shortcuts` 与 `@deepseek-ai/dsh-client-locale`，并从宿主共享模块表 `require('react')`；两者随 DSH 安装提供，因此包内不声明 dependencies。
 
 ## License
 

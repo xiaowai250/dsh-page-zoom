@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import { createContext, createDom, createModuleLoader, fire, loadPlugin } from './harness.mjs'
+import { createContext, createDom, createModuleLoader, fire, loadPlugin, renderComponent } from './harness.mjs'
 
 const CLIENT_PATH = fileURLToPath(new URL('../client.js', import.meta.url))
 const CLIENT_SOURCE = readFileSync(CLIENT_PATH, 'utf8')
@@ -70,9 +70,29 @@ function boot(options = {}) {
   for (const [key, value] of Object.entries(options.storage ?? {})) dom.storage.set(key, value)
   const loader = createModuleLoader()
   const plugin = loadPlugin(CLIENT_SOURCE, dom, loader)
-  const { ctx, commands } = createContext()
+  const { ctx, commands, dictionaries, slots } = createContext(options)
   plugin.apply(ctx)
-  return { dom, plugin, ctx, commands }
+  return { dom, plugin, ctx, commands, dictionaries, slots }
+}
+
+const textOf = (node) => node.children.map((child) => typeof child === 'string' ? child : textOf(child)).join('')
+const renderIndicator = (boot, wide = true, locale = 'zh', placement = 'sidebar') => {
+  const slotName = placement === 'titlebar' ? 'shell.overlay' : 'sidebar.footer.action'
+  const entry = boot.slots.find((slot) => slot.options.name === slotName)
+  assert.ok(entry !== undefined, `missing slot registration ${slotName}`)
+  return renderComponent(
+    entry.component,
+    {
+      wide,
+      ...(entry.options.inject === undefined ? {} : entry.options.inject()),
+      t: (key, params = {}) => {
+        const dictionary = boot.dictionaries[0].locales[locale]
+        return String(dictionary[key]).replace(/\{(\w+)\}/gu, (match, name) =>
+          Object.hasOwn(params, name) ? String(params[name]) : match)
+      },
+    },
+    boot.plugin.hooks,
+  )
 }
 
 const zoomOf = (dom) => dom.documentElement.style.getPropertyValue('zoom')
@@ -85,6 +105,126 @@ test('registers the three commands and localizes them', () => {
   assert.deepEqual([...commands.keys()].sort(), ['pageZoom.decrease', 'pageZoom.increase', 'pageZoom.reset'])
   assert.equal(commands.get('pageZoom.increase').label(), '放大界面')
   assert.deepEqual(commands.get('pageZoom.increase').aliases, [])
+})
+
+test('contributes a sidebar status row and a collapsed title-bar fallback', () => {
+  const runtime = boot()
+  assert.equal(runtime.slots.length, 2)
+  const footer = runtime.slots.find((slot) => slot.options.name === 'sidebar.footer.action')
+  const overlay = runtime.slots.find((slot) => slot.options.name === 'shell.overlay')
+  assert.deepEqual(footer.options, {
+    name: 'sidebar.footer.action',
+    id: 'page-zoom-indicator',
+    locale: 'pageZoom',
+  })
+  assert.equal(overlay.options.id, 'page-zoom-titlebar-indicator')
+  assert.equal(overlay.options.locale, 'pageZoom')
+  assert.equal(typeof overlay.options.inject, 'function')
+  assert.deepEqual(overlay.options.inject(), { variant: 'titlebar' })
+  const { tree, subscribe, getSnapshot } = renderIndicator(runtime)
+  assert.equal(tree.type, 'div')
+  assert.equal(tree.props.role, 'status')
+  assert.equal(tree.props['aria-live'], 'polite')
+  assert.equal(tree.props['aria-atomic'], true)
+  assert.equal(tree.props['aria-label'], '当前界面缩放：100%')
+  assert.match(tree.props.title, /界面缩放 100%/u)
+  assert.match(tree.props.title, /Ctrl\+Alt\+0/u)
+  assert.equal(tree.props['data-page-zoom-indicator'], '100%')
+  assert.equal(tree.props['data-page-zoom-indicator-placement'], 'sidebar')
+  assert.equal(tree.props['data-rail'], undefined)
+  assert.equal(tree.children[0].type, 'svg')
+  assert.equal(textOf(tree.children[1]), '界面缩放')
+  assert.equal(textOf(tree.children[2]), '100%')
+  assert.equal(getSnapshot(), 1)
+  assert.equal(typeof subscribe, 'function')
+
+  const fallback = renderIndicator(runtime, false, 'zh', 'titlebar')
+  assert.match(fallback.tree.props.className, /dsh-page-zoom-indicator-overlay/u)
+  assert.equal(fallback.tree.props['data-page-zoom-indicator-placement'], 'titlebar')
+  assert.equal(fallback.tree.props['data-rail'], undefined)
+  assert.equal(fallback.tree.children.length, 3, 'the title-bar form keeps its label in the collapsed sidebar')
+  assert.equal(textOf(fallback.tree.children[1]), '界面缩放')
+  assert.equal(textOf(fallback.tree.children[2]), '100%')
+  assert.equal(fallback.tree.props['aria-label'], '当前界面缩放：100%')
+})
+
+test('the readout follows every shortcut change and restores 100% on reset', () => {
+  const runtime = boot()
+  let notifications = 0
+  const first = renderIndicator(runtime)
+  const unsubscribe = first.subscribe(() => { notifications += 1 })
+  fire(runtime.commands, 'pageZoom.increase')
+  assert.equal(notifications, 1)
+  let current = renderIndicator(runtime)
+  assert.equal(current.getSnapshot(), 1.1)
+  assert.equal(current.tree.props['data-page-zoom-indicator'], '110%')
+  assert.equal(current.tree.props['aria-label'], '当前界面缩放：110%')
+  assert.equal(textOf(current.tree.children.at(-1)), '110%')
+  fire(runtime.commands, 'pageZoom.increase')
+  assert.equal(renderIndicator(runtime).tree.props['data-page-zoom-indicator'], '120%')
+  assert.equal(notifications, 2)
+  fire(runtime.commands, 'pageZoom.reset')
+  current = renderIndicator(runtime)
+  assert.equal(current.getSnapshot(), 1)
+  assert.equal(current.tree.props['data-page-zoom-indicator'], '100%')
+  assert.equal(notifications, 3)
+  unsubscribe()
+  fire(runtime.commands, 'pageZoom.decrease')
+  assert.equal(notifications, 3, 'an unsubscribed renderer must not be notified')
+  assert.equal(renderIndicator(runtime).tree.props['data-page-zoom-indicator'], '90%')
+})
+
+test('the rail form is a compact percentage and both forms localize into English', () => {
+  const runtime = boot()
+  const rail = renderIndicator(runtime, false, 'en')
+  assert.equal(rail.tree.props['data-rail'], '')
+  assert.equal(rail.tree.children.length, 1)
+  assert.deepEqual(rail.tree.children[0].props, {
+    key: 'value',
+    className: 'dsh-page-zoom-indicator-value',
+    'aria-hidden': true,
+  })
+  assert.equal(textOf(rail.tree.children[0]), '100%')
+  assert.equal(rail.tree.props['aria-label'], 'Current page zoom: 100%')
+  assert.match(rail.tree.props.title, /Page zoom 100%\. Ctrl\+Alt\+= zoom in/u)
+  fire(runtime.commands, 'pageZoom.decrease')
+  const wide = renderIndicator(runtime, true, 'en')
+  assert.equal(textOf(wide.tree.children[1]), 'Page zoom')
+  assert.equal(textOf(wide.tree.children[2]), '90%')
+  assert.equal(wide.tree.props['aria-label'], 'Current page zoom: 90%')
+})
+
+test('the readout is part of the plugin lifetime and its CSS uses DSH theme tokens', () => {
+  const runtime = boot()
+  const rendered = renderIndicator(runtime)
+  let notifications = 0
+  rendered.subscribe(() => { notifications += 1 })
+  const increase = runtime.commands.get('pageZoom.increase')
+  runtime.ctx.dispose()
+  assert.equal(runtime.slots.length, 0, 'the slot registration must be disposed with the plugin')
+  const resolution = increase.resolve({ region: 'page', modal: null, target: null })
+  assert.equal(resolution.status, 'handled')
+  resolution.run()
+  assert.equal(notifications, 0, 'disposal also releases external-store listeners')
+  const css = runtime.dom.head.children[0].textContent
+  assert.match(css, /\.dsh-page-zoom-indicator\{[^}]*var\(--dsw-alias-label-secondary\)/u)
+  assert.match(css, /\.dsh-page-zoom-indicator-value\{[^}]*var\(--dsw-alias-bg-layer-1\)/u)
+  assert.match(css, /html\[data-page-zoom\] \.dsh-page-zoom-indicator-value\{[^}]*border-color:var\(--dsw-alias-brand-primary\);[^}]*background:var\(--dsw-alias-brand-primary\);[^}]*color:var\(--dsw-alias-bg-base\)/u)
+  assert.match(css, /\.dsh-page-zoom-indicator\[data-rail\]\{[^}]*width:36px;[^}]*height:36px/u)
+  assert.match(css, /\.dsh-page-zoom-indicator-overlay\{[^}]*display:none;[^}]*pointer-events:none/u)
+  assert.match(css, /html\[data-windows-titlebar\] \[data-sidebar-collapsed="true"\] \.dsh-page-zoom-indicator-overlay\{[^}]*display:flex/u)
+  assert.match(css, /html\[data-page-zoom\] \.dsh-page-zoom-indicator-overlay\{[^}]*var\(--dsw-alias-brand-primary\)/u)
+  assert.match(css, /font-variant-numeric:tabular-nums/u)
+})
+
+test('zoom shortcuts still activate on hosts without the optional slots service', () => {
+  const runtime = boot({ slots: false, storage: { [STORAGE_KEY]: '1.3' } })
+  assert.equal(runtime.slots.length, 0)
+  assert.equal(zoomOf(runtime.dom), '1.3')
+  fire(runtime.commands, 'pageZoom.increase')
+  assert.equal(zoomOf(runtime.dom), '1.4')
+  fire(runtime.commands, 'pageZoom.reset')
+  assert.equal(zoomOf(runtime.dom), '')
 })
 
 test('declares a legal default for every reachable runtime profile', (t) => {

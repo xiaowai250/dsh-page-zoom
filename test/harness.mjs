@@ -108,7 +108,7 @@ export function createModuleLoader() {
  * @param source - file contents of client.js.
  * @param dom - result of {@link createDom}.
  * @param loader - result of {@link createModuleLoader}.
- * @returns the plugin object (`{ inject, apply }`).
+ * @returns the plugin object (`{ inject, apply }`) with its test hooks attached.
  */
 export function loadPlugin(source, dom, loader) {
   const window = Object.assign(loader.window, {
@@ -117,32 +117,68 @@ export function loadPlugin(source, dom, loader) {
     location: dom.location,
   });
   const document = Object.assign(dom.document, { defaultView: window });
+  const hooks = { rendering: null };
+  // The plugin only needs React's element factory and the external-store hook
+  // for its read-only sidebar readout. Keep a small hook recorder so Node tests
+  // can invoke the real component and observe its subscription.
+  const React = {
+    createElement(type, props, ...children) {
+      return { type, props: props ?? {}, children: children.flat(Infinity) };
+    },
+    useSyncExternalStore(subscribe, getSnapshot) {
+      if (hooks.rendering === null) throw new Error('useSyncExternalStore called outside render');
+      hooks.rendering.subscribe = subscribe;
+      hooks.rendering.getSnapshot = getSnapshot;
+      return getSnapshot();
+    },
+  };
   globalThis.window = window;
   globalThis.document = document;
   new Function('window', 'document', source)(window, document);
   if (typeof loader.captured.factory !== 'function') throw new Error('client.js did not register a factory');
-  return loader.captured.factory(() => {
-    throw new Error('client.js requested an unexpected module');
+  loader.React = React;
+  loader.hooks = hooks;
+  const plugin = loader.captured.factory((id) => {
+    if (id === 'react') return React;
+    throw new Error(`client.js requested an unexpected module: ${id}`);
   });
+  plugin.hooks = hooks;
+  return plugin;
+}
+
+/** Invoke a slot component with the recorder installed by {@link loadPlugin}. */
+export function renderComponent(Component, props, hooks) {
+  hooks.rendering = { subscribe: undefined, getSnapshot: undefined };
+  try {
+    return {
+      tree: Component(props),
+      subscribe: hooks.rendering.subscribe,
+      getSnapshot: hooks.rendering.getSnapshot,
+    };
+  } finally {
+    hooks.rendering = null;
+  }
 }
 
 /**
  * Cordis-shaped context stub: records registrations and runs effects eagerly.
- * @returns the context plus the collected shortcut commands and disposers.
+ * @returns the context plus collected shortcut commands, locale dictionaries and slots.
  */
-export function createContext() {
+export function createContext(options = {}) {
   const commands = new Map();
   const disposers = [];
   const dictionaries = [];
+  const slots = [];
   const locale = {
     register(namespace, locales) {
       dictionaries.push({ namespace, locales });
       return () => {};
     },
-    bind: (namespace) => (key) => {
+    bind: (namespace) => (key, params = {}) => {
       const entry = dictionaries.find((row) => row.namespace === namespace);
       const dict = entry?.locales.zh ?? entry?.locales.en ?? {};
-      return dict[key] ?? key;
+      return String(dict[key] ?? key).replace(/\{(\w+)\}/gu, (match, name) =>
+        Object.hasOwn(params, name) ? String(params[name]) : match);
     },
   };
   const shortcuts = {
@@ -154,9 +190,32 @@ export function createContext() {
       return dispose;
     },
   };
+  const slotService = {
+    inject(_name, callback) {
+      const dispose = callback();
+      if (typeof dispose === 'function') disposers.push(dispose);
+      return dispose;
+    },
+    register(options, component) {
+      const entry = { options, component };
+      slots.push(entry);
+      const dispose = () => {
+        const at = slots.indexOf(entry);
+        if (at !== -1) slots.splice(at, 1);
+      };
+      disposers.push(dispose);
+      return dispose;
+    },
+  };
+  const runtime = { locale, shortcuts, slots: slotService };
   const ctx = {
     locale,
     shortcuts,
+    ...(options.slots === false ? {} : { slots: slotService }),
+    inject(names, callback) {
+      if (options.slots === false || !names.includes('slots')) return undefined;
+      return callback(runtime);
+    },
     effect(factory) {
       const dispose = factory();
       if (typeof dispose === 'function') disposers.push(dispose);
@@ -166,7 +225,7 @@ export function createContext() {
       while (disposers.length > 0) disposers.pop()();
     },
   };
-  return { ctx, commands, dictionaries };
+  return { ctx, commands, dictionaries, slots };
 }
 
 /** Invoke a registered command the way the real registry does after a keypress. */
