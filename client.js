@@ -3,7 +3,7 @@
  *
  * Applies Chromium's CSS `zoom` to the document root. Root zoom divides the
  * layout viewport by the factor, so the page keeps filling the window while the
- * layout gets more room at 0.8 and less at 1.25 — the same behavior as a browser
+ * layout gets more room at 0.8 and less at 2 — the same behavior as a browser
  * page zoom. Overlays stay inside the zoomed tree, so their CSS anchors keep
  * working.
  *
@@ -16,6 +16,23 @@
  * factor is active the plugin adds `data-page-zoom` on the root and a small
  * stylesheet that turns that measured mode back into a normal, non-sticky
  * header. The header then scrolls with the content instead of collapsing.
+ *
+ * High-zoom viewport corrections: root CSS zoom does not change what `vw`/`vh`
+ * or `getBoundingClientRect()` report to the page's layout code. DSH 0.3's
+ * right sidebar computes its width from the measured frame width, which is
+ * already multiplied by the zoom factor. Its normal panel is wider than the
+ * grid track it lives in and slides left over the conversation and sidebar;
+ * fullscreen mode uses an unzoomed `100vw`, so it can extend past the window.
+ * Top-level dialogs likewise size themselves from `100vh`: at 200% on a
+ * 2560x1400 window DSH 0.3.0-rc.3's 800px settings panel renders 1600px tall
+ * in a 1400px viewport, putting its title and close button above the screen.
+ *
+ * The stylesheet below only acts while `data-page-zoom` is present. The right
+ * sidebar's docked panel is pinned to the width of its real grid track. Its
+ * fullscreen form gets the zoom-corrected viewport width (minus the measured
+ * Windows sidebar track). Top-level dialog panels are bounded by their fixed
+ * overlay, whose percentage size is already in zoomed layout pixels. At 100%
+ * the marker is absent, so every host rule is left exactly as DSH authored it.
  *
  * Binding profile: the same physical keys are declared for the Desktop shell and
  * for the browser runtime, so the commands also work when the interface is opened
@@ -38,8 +55,9 @@ window.__ModuleLoader__.load({
     const COOKIE_NAME = 'dsh.pageZoom';
     const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
     const MIN = 0.7;
-    const MAX = 1.5;
+    const MAX = 2;
     const STEP = 0.1;
+    const ZOOM_FACTOR = '--dsh-page-zoom-factor';
 
     const round = (value) => Math.round(value * 100) / 100;
     const clamp = (value) => Math.min(MAX, Math.max(MIN, round(value)));
@@ -91,6 +109,33 @@ window.__ModuleLoader__.load({
         translate:none !important;
         transform:none !important;
         clip-path:none !important;
+      }
+
+      /*
+       * DSH 0.3.0-rc.3 right sidebar. A panel is only width-corrected while it
+       * is open; scoping by data-sidebar-right-open also leaves the closed
+       * slide-out exactly as the host manages it.
+       */
+      html[data-page-zoom] [data-sidebar-right-panel][data-sidebar-right-open]{
+        width:100% !important;
+      }
+      html[data-page-zoom] [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]{
+        width:calc(100vw / var(--dsh-page-zoom-factor, 1)) !important;
+        max-width:none !important;
+      }
+      html[data-page-zoom][data-windows-titlebar] [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]{
+        width:calc(100vw / var(--dsh-page-zoom-factor, 1) - var(--dsh-windows-sidebar-width, 0px)) !important;
+      }
+
+      /*
+       * Top-level dialog panels are centered in a fixed [role=presentation]
+       * overlay. Percentages resolve against that overlay's already zoomed
+       * layout box, unlike vh, which stays tied to the unzoomed window. This bounds
+       * the settings panel without touching dialogs that are already smaller.
+       */
+      html[data-page-zoom] [role="presentation"] > [role="dialog"]{
+        max-height:calc(100% - 2 * max(24px, var(--dsh-frame-overlay-top, 24px))) !important;
+        max-width:calc(100% - 48px) !important;
       }
     `;
 
@@ -163,6 +208,7 @@ window.__ModuleLoader__.load({
       ensureHeaderFix();
       if (Math.abs(factor - 1) < 0.001) {
         root.style.removeProperty('zoom');
+        root.style.removeProperty(ZOOM_FACTOR);
         root.removeAttribute('data-page-zoom');
         return;
       }
@@ -170,6 +216,10 @@ window.__ModuleLoader__.load({
       // the page still fills the window exactly; adding a width/height override
       // on top of that shrinks the whole UI into a corner.
       root.style.setProperty('zoom', String(factor));
+      // Unitless on purpose: the viewport corrections above divide `vw` by
+      // this number, and a unitless custom property is also readable by
+      // getComputedStyle without px parsing.
+      root.style.setProperty(ZOOM_FACTOR, String(factor));
       root.setAttribute('data-page-zoom', '');
     }
 

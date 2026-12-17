@@ -249,11 +249,11 @@ async function main() {
     `scrollWidth=${zoomed.scrollWidth} innerWidth=${zoomed.innerWidth}`)
   await screenshot(cdp, 'zoom-130')
 
-  for (let index = 0; index < 5; index += 1) await press(cdp, 'Equal')
+  for (let index = 0; index < 7; index += 1) await press(cdp, 'Equal')
   const maxed = await state(cdp)
-  assert('上限 150%', maxed.zoom === '1.5', `zoom=${maxed.zoom}`)
+  assert('上限 200%', maxed.zoom === '2', `zoom=${maxed.zoom}`)
 
-  for (let index = 0; index < 12; index += 1) await press(cdp, 'Minus')
+  for (let index = 0; index < 13; index += 1) await press(cdp, 'Minus')
   const minned = await state(cdp)
   assert('下限 70%', minned.zoom === '0.7', `zoom=${minned.zoom}`)
   assert('缩小时无横向溢出', minned.scrollWidth <= minned.innerWidth + 1,

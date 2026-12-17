@@ -290,11 +290,11 @@ async function main() {
   assert('桌面自定义源不写 cookie', zoomed.cookie.includes('dsh.pageZoom') === false, `cookie="${zoomed.cookie}"`)
   await screenshot(cdp, 'zoom-130')
 
-  for (let step = 0; step < 5; step += 1) await press(cdp, 'Equal')
+  for (let step = 0; step < 7; step += 1) await press(cdp, 'Equal')
   const maxed = await state(cdp)
-  assert('上限 150%', maxed.zoom === '1.5', `zoom=${maxed.zoom}`)
+  assert('上限 200%', maxed.zoom === '2', `zoom=${maxed.zoom}`)
 
-  for (let step = 0; step < 12; step += 1) await press(cdp, 'Minus')
+  for (let step = 0; step < 13; step += 1) await press(cdp, 'Minus')
   const minned = await state(cdp)
   assert('下限 70%', minned.zoom === '0.7', `zoom=${minned.zoom}`)
 

@@ -8,7 +8,7 @@
  * positioned, clipped" inline styles the plugin page writes back.
  *
  * Phases run in sequence, each in a fresh page load:
- *   ?p=1  core behaviour, persistence write, drop localStorage
+ *   ?p=1  core behaviour through 200%, persistence write, drop localStorage
  *   ?p=2  the cookie alone restores the factor (browser restart on a new port)
  *   ?p=3  localStorage restores the factor, header-fix CSS, final summary
  */
@@ -83,6 +83,7 @@ const run = (commands, id) => {
 const root = () => document.documentElement
 const rect = (selector) => document.querySelector(selector).getBoundingClientRect()
 const zoom = () => getComputedStyle(root()).zoom
+const factorProperty = () => root().style.getPropertyValue('--dsh-page-zoom-factor')
 const stored = () => localStorage.getItem(STORAGE_KEY)
 const cookieValue = () => {
   const match = new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]*)`).exec(document.cookie)
@@ -168,8 +169,10 @@ function phase1() {
   check('非 100% 打上 data-page-zoom', root().hasAttribute('data-page-zoom'), true)
 
   for (let step = 0; step < 10; step += 1) run(commands, 'pageZoom.increase')
-  check('上限 150%', zoom(), '1.5')
-  checkTrue('150% 时无横向滚动', noHorizontalOverflow())
+  check('上限 200%', zoom(), '2')
+  check('200% 时暴露数值缩放因子', factorProperty(), '2')
+  checkTrue('200% 时元素矩形', Math.abs(rect('#probe').width - 200) < 0.6, `width=${rect('#probe').width}`)
+  checkTrue('200% 时无横向滚动', noHorizontalOverflow())
 
   for (let step = 0; step < 20; step += 1) run(commands, 'pageZoom.decrease')
   check('下限 70%', zoom(), '0.7')
@@ -179,6 +182,7 @@ function phase1() {
   run(commands, 'pageZoom.reset')
   check('重置回 100%', zoom(), '1')
   check('重置后移除内联 zoom', root().style.getPropertyValue('zoom'), '')
+  check('重置后移除缩放因子', factorProperty(), '')
   check('重置后移除标记', root().hasAttribute('data-page-zoom'), false)
 
   // Blank / junk preferences must not collapse the UI to 70%.
@@ -194,10 +198,9 @@ function phase1() {
   localStorage.removeItem(STORAGE_KEY)
 
   const fresh = boot()
-  run(fresh.commands, 'pageZoom.decrease')
-  run(fresh.commands, 'pageZoom.decrease')
-  check('写入 localStorage', stored(), '0.8')
-  check('HTTP 页面同时写 cookie', cookieValue(), '0.8')
+  for (let step = 0; step < 10; step += 1) run(fresh.commands, 'pageZoom.increase')
+  check('200% 写入 localStorage', stored(), '2')
+  check('200% 在 HTTP 页面同时写 cookie', cookieValue(), '2')
   // Simulate the browser surface losing its origin (the Host picks a new port).
   localStorage.removeItem(STORAGE_KEY)
   check('模拟换端口后 localStorage 为空', stored(), null)
@@ -209,12 +212,12 @@ function phase1() {
 
 function phase2() {
   boot()
-  check('仅凭 cookie 恢复 80%', zoom(), '0.8')
+  check('仅凭 cookie 恢复 200%', zoom(), '2')
   check('本阶段 localStorage 仍为空', stored(), null)
-  checkTrue('元素矩形随 cookie 比例缩放', Math.abs(rect('#probe').width - 80) < 0.6, `width=${rect('#probe').width}`)
+  checkTrue('元素矩形随 cookie 比例缩放', Math.abs(rect('#probe').width - 200) < 0.6, `width=${rect('#probe').width}`)
   check('没有 cookie 时不打标记', root().hasAttribute('data-page-zoom'), true)
-  localStorage.setItem(STORAGE_KEY, '0.85')
-  document.cookie = `${COOKIE_NAME}=0.85; path=/; max-age=31536000; SameSite=Lax`
+  localStorage.setItem(STORAGE_KEY, '1.95')
+  document.cookie = `${COOKIE_NAME}=1.95; path=/; max-age=31536000; SameSite=Lax`
   // Phase 2 is the one a human usually wants to read: hold it, then open ?p=3.
   setTimeout(() => {
     location.href = '?p=3'

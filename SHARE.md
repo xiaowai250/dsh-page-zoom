@@ -1,99 +1,81 @@
-# 给别人装 dsh-page-zoom（1.0.2）
+# 给别人装 dsh-page-zoom（1.1.0）
 
-一句话：对方在 DSH 里打开 **插件 → 添加插件**，填 `dsh-page-zoom`，装完 `Ctrl+Alt+=` 立刻生效，不用重启。
+一句话：对方在 DeepSeek Harness 里打开 **插件 → 添加插件**，填 `dsh-page-zoom`，装完 `Ctrl+Alt+=` 立刻生效，不用重启。缩放范围 **70%–200%**，每次 10%。
 
-前置：对方的 DSH 满足 `engines.dsh >= 0.2.0-0`（本插件在 Desktop 0.2.2-rc.5 与 0.3.0-rc.1 上实测）。
-版本不够时 DSH 的兼容检查会拦下安装，不会装坏。
+前置：对方的 DSH 满足 `engines.dsh >= 0.2.0-0`。1.1.0 在 Windows 10 · Desktop `0.3.0-rc.3` 上完成真机回归；更早的 0.2.x、macOS/Linux 未在本次重新实测，兼容要求没有收紧。
 
----
+## 方式一（推荐）：从 npm 安装，以后能收到更新提示
 
-## 方式一（推荐）：从 npm 装 —— 以后能收到更新提示
+1. 在目标机器打开 DSH → **插件** → 右上 **＋ 添加插件**。
+2. 输入包名，二选一：
+   - `dsh-page-zoom`：跟随最新版，推荐。
+   - `dsh-page-zoom@1.1.0`：钉死本次版本。
+3. 点安装；列表里出现「**界面缩放 / Page zoom**」且版本为 `1.1.0` 即成功。
+4. 不需要拷贝本机文件，也不依赖作者的磁盘路径。以后再发新版，插件页顶部会出现更新提示。
 
-1. 侧边栏 **插件** → 右上 **＋ 添加插件**
-2. 输入框填包名，二选一：
-   - `dsh-page-zoom` —— 跟随最新版（推荐）
-   - `dsh-page-zoom@1.0.4` —— 钉死版本
-3. 安装 → 列表里出现「**界面缩放 / Page zoom** v1.0.2」，开关自动打开
-4. 以后作者发新版，这个页面顶部会出现「**1 个插件可更新**」，点进去能看到
-   `从旧版更新到新版`、逐步进度，安装失败会自动回滚到旧版
-
-安装来源保持默认的「**默认安装源**」就行：DSH 会同时探测
-`registry.npmjs.org` 和 `registry.npmmirror.com`，谁快用谁 —— 国内网络会自动走 npmmirror，
-不需要手动改 registry。
-
----
+npm 安装源保持默认即可；DSH 会探测 `registry.npmjs.org` 与 `registry.npmmirror.com`，国内网络可能稍晚同步到 1.1.0，装不到时可临时指定 `dsh-page-zoom@1.1.0` 或用下面的 tgz。
 
 ## 方式二：插件市场里点一下
 
-**插件市场（Discover）** → 添加索引：
+在 **插件市场 / Discover** 添加索引：
 
-```
+```text
 https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json
 ```
 
-索引不通时换同样路径的镜像：
-`https://gcore.jsdelivr.net/…`、`https://fastly.jsdelivr.net/…`、
-`https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json`
+索引不通时可把 `cdn.jsdelivr.net` 换成 `fastly.jsdelivr.net`，或使用：
 
-找到「界面缩放 / Page zoom」→ **Install**。这条的源就是 npm，所以同样有更新提示。
+```text
+https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/market/index.json
+```
 
----
+找到「界面缩放 / Page zoom」→ **Install**。索引中的 `1.1.0` 来源为 npm，因此同样支持后续更新提示。
 
-## 方式三：npm registry 不通时，用预打包 tgz
+## 方式三：npm 不通时，用预打包 tgz
 
-**添加插件** 里填下面任意一条，都是同一个文件（10708 字节，
-SHA256 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`），
-不经过 Git、不经过 GitHub 页面，第一个不通就换下一个：
+在 **添加插件** 里填下面任意一条直链，都是同一个发布包：
 
-| 镜像 | 直链 |
-| --- | --- |
-| gcore.jsdelivr.net | `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.4.tgz` |
-| cdn.jsdelivr.net | `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.4.tgz` |
-| fastly.jsdelivr.net | `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.0.4.tgz` |
-| cdn.statically.io | `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.4.tgz` |
-| gh-proxy.com | `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.0.4.tgz` |
+- `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.1.0.tgz`
+- `https://fastly.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.1.0.tgz`
+- `https://gcore.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.1.0.tgz`
+- `https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.0.tgz`
+- `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.0.tgz`
 
-> tgz / 本地目录 / `link:` 这三种装法**不会**提示更新，要更新就重新装一次。
-> 想要更新提示，用方式一或方式二。
+> tgz 直链、本地文件、目录或 `link:` 安装不会提示更新；要更新时重新安装新版即可。
 
----
+## 方式四：目标机器不能联网
 
-## 方式四：对方没网 / 不方便联网
+1. 把仓库的 `dist/dsh-page-zoom-1.1.0.tgz` 拷给对方（U 盘、内网共享均可）。校验文件未被改坏：
 
-1. 把仓库里的 `dist/dsh-page-zoom-1.0.4.tgz` 拷给对方（U 盘、内网共享均可），
-   校验：`certutil -hashfile dsh-page-zoom-1.0.4.tgz SHA256`
-   → 应为 `C42F5A17491EDD13635FA1F764BA61075CB8FA735EC9CE3C3B59DE314B4DC479`
-2. 对方 **添加插件** 里填这个 `.tgz` 的**绝对路径**，例如
-   `C:\Users\someone\Downloads\dsh-page-zoom-1.0.4.tgz`
-3. 也可以直接拷**整个源码目录**（去掉 `node_modules`、`.git`），填目录绝对路径 ——
-   DSH 以 link 方式接入，改代码即时生效，适合让对方帮着调。
+   ```powershell
+   certutil -hashfile dsh-page-zoom-1.1.0.tgz SHA256
+   ```
 
-tgz 里只有 10 个文件，运行期不需要任何 npm 依赖：
-`index.js`、`client.js`、`cordis.patch.yml`、`package.json`、`locale/{zh,en}.json`、
-`docs/DETAIL.md`、`icon.svg`、`README.md`、`LICENSE`。
+   该哈希应与 npm registry 中 `dsh-page-zoom@1.1.0` 的 `dist.shasum` 所对应的 tarball SHA-256 一致，可用 `npm view dsh-page-zoom@1.1.0 dist.tarball dist.integrity --json` 核对。
 
----
+2. 对方 **插件 → 添加插件** 里填该 tgz 的**绝对路径**，例如 `C:\Users\someone\Downloads\dsh-page-zoom-1.1.0.tgz`。
+3. 也可以把源码发布包解压后的目录给对方填绝对路径（DSH 以 link 方式接入，适合作者远程排障）。运行插件本身不需要安装任何 npm 依赖。
 
 ## 装完怎么确认
 
-- 插件页看到「界面缩放 / Page zoom」，版本 `v1.0.2`，开关为开
-- 按两次 `Ctrl + Alt + =`，整页（字号+间距+控件）明显变大；`Ctrl + Alt + 0` 回到 100%
-- **设置 → 通用设置 → 快捷键** 里，分组「应用操作」有三条：放大一级 / 缩小一级 / 恢复到 100%，可改键
+- 插件页出现「**界面缩放 / Page zoom**」`v1.1.0`；详情页里的范围文案是 70%–200%。
+- 按 `Ctrl + Alt + =` 可从 100% 逐级放大到 110%…200%；到 200% 后继续按不再变化。
+- 按 `Ctrl + Alt + -` 缩小，按 `Ctrl + Alt + 0` 复位到 100%。
+- **设置 → 通用设置 → 快捷键** 的「应用操作」分组中有「放大界面 / 缩小界面 / 重置界面缩放」三条，可改键。
+- 刷新或重启后保留上次比例。200% 时检查插件页右上操作按钮、设置面板标题栏和关闭按钮、右侧栏分栏/全屏均为完整可见。
 
 ## 它做什么、不做什么
 
-- 只在 `<html>` 上加 CSS `zoom`，布局视口随之按比例划分，页面仍然填满窗口
-- **不联网**：`client.js` 里没有任何 `fetch` / `XMLHttpRequest` / `WebSocket` / 外部 URL
-- 只用 `localStorage` 存比例；用浏览器打开回环地址时额外写一条 cookie `dsh.pageZoom`
-  （cookie 忽略端口，重启后端口变了也能读回）。桌面端页面源固定 `dsh-app://app`，只走 localStorage
-- 停用或卸载插件会自动把缩放复位到 100%
+- 在文档根元素设置 CSS `zoom`，字号、间距、控件一起缩放；不是只改聊天字号，也不会联网。
+- 只使用 `localStorage`（`dsh.pageZoom.v1`）保存比例；用浏览器访问回环 HTTP 地址时另写 cookie `dsh.pageZoom` 以便换端口后恢复。桌面 `dsh-app://app` 源只写 localStorage。
+- 在 DSH 0.3.0-rc.3 上补偿三类高倍率宿主测量问题：插件页吸附页头被裁、右侧栏宽度超出网格轨道、设置弹窗被未缩放的 `100vh` 撑出屏幕。100% 时这些补偿全部不生效。
+- 停用或卸载插件时恢复 100%。
 
 ## 已知限制
 
-- `Ctrl + =` 被产品内置的字号快捷键占用，所以整页缩放用 `Ctrl + Alt` 组合
-- Linux 浏览器端的默认键位会被产品拒绝（`primary+alt`），需要自己在「设置 → 通用设置 → 快捷键」里改
-- `tgz` / 本地目录 / `link:` 安装没有更新提示，这是 DSH 插件管理器的来源判定，不是插件缺陷
+- `Ctrl + =` 被产品内置的字号快捷键占用，整页缩放使用 `Ctrl + Alt` 组合。
+- 非 100% 时侧边栏拖拽按鼠标像素移动，速度可能略有差异；非 100% 时插件页页头改为随内容滚动，回到 100% 恢复吸附。
+- 200% 时有效布局宽度减半，部分按钮自然收成图标、部分设置项需要滚动；小窗口下可临时降到 150%/100% 操作。
+- 浏览器端 Linux 的 `Ctrl + Alt` 默认键位会被产品拒绝，需要自己改键。
 
-## 卸载
-
-插件 → 点该插件 → **卸载**。卸载会自动恢复 100%。
+完整实测数据、问题前后对比与可复现步骤见仓库的 `docs/COMPAT-0.3.0-rc.3.md`。

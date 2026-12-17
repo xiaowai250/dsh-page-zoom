@@ -20,6 +20,7 @@ const CLIENT_SOURCE = readFileSync(CLIENT_PATH, 'utf8')
 
 const STORAGE_KEY = 'dsh.pageZoom.v1'
 const COOKIE_KEY = 'dsh.pageZoom'
+const FACTOR_PROPERTY = '--dsh-page-zoom-factor'
 
 const RUNTIME_PROFILES = ['desktop:macos', 'desktop:windows', 'desktop:linux', 'web:macos', 'web:windows', 'web:linux']
 
@@ -74,6 +75,7 @@ function boot(options = {}) {
 }
 
 const zoomOf = (dom) => dom.documentElement.style.getPropertyValue('zoom')
+const factorPropertyOf = (dom) => dom.documentElement.style.getPropertyValue(FACTOR_PROPERTY)
 const marked = (dom) => dom.documentElement.hasAttribute('data-page-zoom')
 
 test('registers the three commands and localizes them', () => {
@@ -141,6 +143,7 @@ test('the declared default matches the gesture a real keydown produces', (t) => 
 test('startup applies the stored factor and injects the header fix stylesheet', () => {
   const { dom } = boot({ storage: { [STORAGE_KEY]: '1.2' } })
   assert.equal(zoomOf(dom), '1.2')
+  assert.equal(factorPropertyOf(dom), '1.2')
   assert.equal(marked(dom), true)
   assert.equal(dom.head.children.length, 1)
   assert.equal(dom.head.children[0].id, 'dsh-page-zoom-header-fix')
@@ -149,10 +152,11 @@ test('startup applies the stored factor and injects the header fix stylesheet', 
 test('default startup leaves the document untouched at 100%', () => {
   const { dom } = boot()
   assert.equal(zoomOf(dom), '')
+  assert.equal(factorPropertyOf(dom), '')
   assert.equal(marked(dom), false)
 })
 
-test('the header fix covers the DSH 0.3 measured-header contract', () => {
+test('the active stylesheet covers the DSH 0.3.0-rc.3 zoomed-layout contracts', () => {
   const { dom } = boot({ storage: { [STORAGE_KEY]: '0.8' } })
   const style = dom.head.children.find((child) => child.id === 'dsh-page-zoom-header-fix')
   assert.ok(style !== undefined, 'header fix stylesheet must be injected')
@@ -176,17 +180,60 @@ test('the header fix covers the DSH 0.3 measured-header contract', () => {
   assert.ok(css.includes('[data-plugin-header-part]'), 'header fix must normalise the header parts')
   // macOS keeps the native title-bar clearance on top of the page inset.
   assert.ok(css.includes('--dsh-frame-top-clearance'), 'header fix must keep the frame clearance')
+
+  // DSH 0.3.0-rc.3's right column prefers a width measured with
+  // getBoundingClientRect(). At root zoom that is already visual pixels, so an
+  // open panel is wider than the grid track. Pin only the open docked panel to
+  // its actual parent track; the closed slide-out must keep its host geometry.
+  assert.ok(css.includes('[data-sidebar-right-panel][data-sidebar-right-open]'),
+    'right-panel width correction must be scoped to the open state')
+  assert.match(css, /\[data-sidebar-right-panel\]\[data-sidebar-right-open\]\{[^}]*width:100% !important/u)
+  assert.match(css, /\[data-sidebar-right-panel="fullscreen"\]\[data-sidebar-right-open\]\{[^}]*width:calc\(100vw \/ var\(--dsh-page-zoom-factor/u,
+    'fullscreen right-panel width must divide the unzoomed viewport width by the active factor')
+  assert.match(css, /\[data-windows-titlebar\][^{]*\{[^}]*var\(--dsh-windows-sidebar-width/u,
+    'Windows fullscreen right-panel must leave the sidebar track clear')
+
+  // Top-level modal panels must be bounded by their fixed overlay (already in
+  // zoomed layout units), not by the unzoomed vh unit that caused the settings
+  // panel to grow beyond the viewport at 200%.
+  assert.match(css, /\[role="presentation"\] > \[role="dialog"\]\{[^}]*max-height:calc\(100% - 2 \* max\(24px, var\(--dsh-frame-overlay-top, 24px\)\)\) !important/u)
+  assert.match(css, /\[role="presentation"\] > \[role="dialog"\]\{[^}]*max-width:calc\(100% - 48px\) !important/u)
 })
 
-test('steps by 10% and clamps to 70%..150%', () => {
+test('steps by 10% and clamps to 70%..200%', () => {
   const { dom, commands } = boot()
   for (let step = 0; step < 20; step += 1) fire(commands, 'pageZoom.increase')
-  assert.equal(zoomOf(dom), '1.5')
+  assert.equal(zoomOf(dom), '2')
+  assert.equal(factorPropertyOf(dom), '2')
   for (let step = 0; step < 40; step += 1) fire(commands, 'pageZoom.decrease')
   assert.equal(zoomOf(dom), '0.7')
   for (let step = 0; step < 3; step += 1) fire(commands, 'pageZoom.increase')
   // Exactly 100% drops the inline property instead of writing `zoom: 1`.
   assert.equal(zoomOf(dom), '')
+  assert.equal(factorPropertyOf(dom), '')
+  assert.equal(marked(dom), false)
+})
+
+test('reaches every intermediate step from 100% to 200% without drift', () => {
+  const { dom, commands } = boot()
+  for (const expected of ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '2']) {
+    fire(commands, 'pageZoom.increase')
+    assert.equal(zoomOf(dom), expected)
+    assert.equal(factorPropertyOf(dom), expected)
+  }
+  fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '2', 'another increase at 200% must be a no-op')
+})
+
+test('restores 200% from storage and from the cross-port cookie', () => {
+  const stored = boot({ storage: { [STORAGE_KEY]: '2' } })
+  assert.equal(zoomOf(stored.dom), '2')
+  assert.equal(factorPropertyOf(stored.dom), '2')
+  assert.equal(marked(stored.dom), true)
+  const fromCookie = boot({ cookies: { [COOKIE_KEY]: '2' } })
+  assert.equal(zoomOf(fromCookie.dom), '2')
+  assert.equal(factorPropertyOf(fromCookie.dom), '2')
+  assert.equal(marked(fromCookie.dom), true)
 })
 
 test('reset returns to 100% and drops the marker', () => {
@@ -196,6 +243,7 @@ test('reset returns to 100% and drops the marker', () => {
   fire(commands, 'pageZoom.reset')
   assert.equal(zoomOf(dom), '')
   assert.equal(marked(dom), false)
+  assert.equal(factorPropertyOf(dom), '')
 })
 
 test('unloading the plugin restores 100% but keeps the preference', () => {
@@ -205,6 +253,8 @@ test('unloading the plugin restores 100% but keeps the preference', () => {
   assert.equal(dom.storage.get(STORAGE_KEY), '0.9')
   ctx.dispose()
   assert.equal(zoomOf(dom), '')
+  assert.equal(factorPropertyOf(dom), '')
+  assert.equal(marked(dom), false)
   assert.equal(dom.storage.get(STORAGE_KEY), '0.9')
 })
 
@@ -213,6 +263,14 @@ test('blank and junk preferences fall back to 100% instead of 70%', () => {
   for (const raw of ['', ' ', '\t\n', '0', 'abc', 'null', 'undefined', '-3', 'NaN', 'Infinity']) {
     const { dom } = boot({ storage: { [STORAGE_KEY]: raw } })
     assert.equal(zoomOf(dom), '', `raw=${JSON.stringify(raw)}`)
+  }
+})
+
+test('out-of-range positive preferences clamp to the new 70%..200% bounds', () => {
+  for (const [raw, expected] of [['2.5', '2'], ['999', '2'], ['2.0001', '2'], ['0.1', '0.7']]) {
+    const { dom } = boot({ storage: { [STORAGE_KEY]: raw } })
+    assert.equal(zoomOf(dom), expected, `raw=${raw}`)
+    assert.equal(factorPropertyOf(dom), expected, `raw=${raw}`)
   }
 })
 
