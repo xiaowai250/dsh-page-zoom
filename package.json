@@ -1,7 +1,7 @@
 {
   "name": "dsh-page-zoom",
-  "version": "1.2.1",
-  "description": "Page zoom for the DeepSeek Harness interface with a subtle live percentage badge in the header: Ctrl+Alt+= zooms in, Ctrl+Alt+- zooms out, Ctrl+Alt+0 resets.",
+  "version": "1.2.2",
+  "description": "Page zoom for the DeepSeek Harness interface with a subtle live percentage badge after the application menu: Ctrl+Alt+= zooms in, Ctrl+Alt+- zooms out, Ctrl+Alt+0 resets.",
   "type": "module",
   "license": "MIT",
   "author": "YG",

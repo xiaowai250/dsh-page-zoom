@@ -104,7 +104,7 @@ test('registers the three commands and localizes them', () => {
   assert.deepEqual(commands.get('pageZoom.increase').aliases, [])
 })
 
-test('contributes exactly one bare percentage badge to the frame-wide title-bar overlay', () => {
+test('contributes exactly one bare percentage badge after the upper-left application menu', () => {
   const runtime = boot()
   assert.equal(runtime.slots.length, 1)
   assert.deepEqual(runtime.slots[0].options, {
@@ -181,8 +181,10 @@ test('the readout is disposed with the plugin and its CSS is single, neutral and
   resolution.run()
   assert.equal(notifications, 0, 'disposal also releases external-store listeners')
   const css = runtime.dom.head.children[0].textContent
-  assert.match(css, /\.dsh-page-zoom-readout\{[^}]*display:none;[^}]*position:absolute;[^}]*min-width:44px;[^}]*height:24px;[^}]*border-radius:8px;[^}]*var\(--dsw-alias-bg-layer-1\);[^}]*var\(--dsw-alias-label-secondary\);[^}]*pointer-events:none/u)
-  assert.match(css, /html\[data-windows-titlebar\] \.dsh-page-zoom-readout\{[^}]*display:inline-flex;[^}]*right:calc\(148px \/ var\(--dsh-page-zoom-factor, 1\)\)/u)
+  assert.match(css, /\.dsh-page-zoom-readout\{[^}]*display:none;[^}]*position:absolute;[^}]*top:8px;[^}]*left:156px;[^}]*min-width:44px;[^}]*height:24px;[^}]*border-radius:8px;[^}]*var\(--dsw-alias-bg-layer-1\);[^}]*var\(--dsw-alias-label-secondary\);[^}]*pointer-events:none/u)
+  assert.match(css, /html\[data-windows-titlebar\] \.dsh-page-zoom-readout\{[^}]*display:inline-flex/u)
+  assert.match(css, /html\[data-windows-titlebar\]:has\(\[data-sidebar-collapsed="true"\]\) \.dsh-page-zoom-readout\{\s*left:192px/u)
+  assert.doesNotMatch(css, /calc\(148px \/ var|right:16px|right:calc/u)
   assert.match(css, /html\[data-page-zoom\] \.dsh-page-zoom-readout\{[^}]*border-color:var\(--dsw-alias-border-l2\);[^}]*color:var\(--dsw-alias-label-primary\)/u)
   assert.match(css, /font-variant-numeric:tabular-nums/u)
   assert.doesNotMatch(css, /dsh-page-zoom-indicator|sidebar\.footer\.action|shell\.overlay|data-rail/u,

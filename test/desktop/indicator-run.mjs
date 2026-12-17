@@ -7,10 +7,10 @@
  *   node test/desktop/indicator-run.mjs --port 9341
  *
  * Drives real Ctrl+Alt chords and checks that exactly one tiny, bare-percentage
- * status badge is mounted in the frame-wide title-bar overlay, to the left of
- * the native caption controls. Covers 70%–200%, sidebar collapse/expand without
- * duplication, constant physical gap from caption controls, neutral colors,
- * reset, accessible semantics and reload persistence.
+ * status badge is mounted in the frame-wide title-bar overlay, immediately
+ * after the upper-left application/edit menu. Covers 70%–200%, sidebar
+ * collapse/expand without duplication, title-bar menu alignment, neutral
+ * colors, reset, accessible semantics and reload persistence.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -180,6 +180,20 @@ const READ = `(() => {
       candidate.getAttribute('aria-label') === label && candidate.getBoundingClientRect().width > 0);
     return button === undefined ? null : box(button);
   };
+  const titleChrome = [];
+  const visit = (scope) => {
+    for (const el of scope.querySelectorAll('*')) {
+      if (el.shadowRoot) visit(el.shadowRoot);
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0 || r.top >= 50 || r.left >= 420) continue;
+      const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+      const aria = el.getAttribute('aria-label');
+      if (!ownText && !aria && !el.hasAttribute('role')) continue;
+      titleChrome.push({ tag: el.tagName, text: ownText, aria, role: el.getAttribute('role'),
+        cls: String(el.className).slice(0, 60), rect: Object.values(box(el)).slice(0, 4) });
+    }
+  };
+  visit(document);
   return {
     viewport: { width: innerWidth, height: innerHeight },
     document: { width: root.scrollWidth, height: root.scrollHeight },
@@ -192,6 +206,7 @@ const READ = `(() => {
     rows,
     visible: rows.filter((row) => row.visible),
     sidebarToggle: visibleButton('收起侧边栏') ?? visibleButton('打开侧边栏'),
+    titleChrome,
   };
 })()`
 
@@ -284,7 +299,9 @@ async function main() {
     const baseline = m.visible[0]
     check('页面只有一个读数节点，内容严格只有「100%」', m.rows.length === 1 && baseline.innerText === '100%' && baseline.textContent === '100%', `nodes=${m.rows.length} text=${JSON.stringify(baseline.innerText)}`)
     check('没有放大镜、图标、标题文字或额外子元素', baseline.childElements === 0 && baseline.svgDescendants === 0 && baseline.tag === 'SPAN', `tag=${baseline.tag} children=${baseline.childElements} svg=${baseline.svgDescendants}`)
-    check('读数由帧级覆盖层承载，位于标题栏右侧空白带、离原生窗口按钮 148px', baseline.inOverlayLayer && baseline.layerBox !== null && baseline.rect.left > m.viewport.width * 0.5 && baseline.rect.top >= 0 && baseline.rect.bottom <= 40 && Math.abs(m.viewport.width - baseline.rect.right - 148) <= 1, `rect=${baseline.rect.left.toFixed(1)}..${baseline.rect.right.toFixed(1)} × ${baseline.rect.top.toFixed(1)}..${baseline.rect.bottom.toFixed(1)} rightGap=${(m.viewport.width - baseline.rect.right).toFixed(1)} viewport=${m.viewport.width}×${m.viewport.height}`)
+    const baselineMenu = menuBarOf(m)
+    check('读数由帧级覆盖层承载，紧跟在左上角「应用 / 编辑」菜单之后 10px', baseline.inOverlayLayer && baseline.layerBox !== null && baselineMenu !== null && Math.abs(baseline.rect.left - baselineMenu.right - 10) <= 0.6 && Math.abs(baseline.rect.left - 156) <= 0.6 && baseline.rect.top >= 0 && baseline.rect.bottom <= 40, `badge=${baseline.rect.left.toFixed(1)}..${baseline.rect.right.toFixed(1)} × ${baseline.rect.top.toFixed(1)}..${baseline.rect.bottom.toFixed(1)} menubar=${baselineMenu.left.toFixed(1)}..${baselineMenu.right.toFixed(1)} gap=${(baseline.rect.left - baselineMenu.right).toFixed(1)} viewport=${m.viewport.width}×${m.viewport.height}`)
+    check('徽标与「应用 / 编辑」菜单垂直居中，仍在同一标题栏行', Math.abs((baseline.rect.top + baseline.rect.bottom) / 2 - (baselineMenu.top + baselineMenu.bottom) / 2) <= 0.6 && Math.abs((baselineMenu.bottom - baselineMenu.top) - 28) <= 0.6, `badgeCenterY=${((baseline.rect.top + baseline.rect.bottom) / 2).toFixed(2)} menuCenterY=${((baselineMenu.top + baselineMenu.bottom) / 2).toFixed(2)}`)
     check('小徽标为 24px 高、紧凑圆角、克制的中性主题色', Math.abs(baseline.rect.height - 24) <= 0.6 && baseline.rect.width >= 44 && baseline.rect.width <= 56 && baseline.borderRadius === '8px' && baseline.fontSize === '12px' && baseline.fontWeight === '500' && baseline.fontVariantNumeric === 'tabular-nums', `size=${baseline.rect.width.toFixed(1)}×${baseline.rect.height.toFixed(1)} radius=${baseline.borderRadius} font=${baseline.fontSize}/${baseline.fontWeight} color=${baseline.color} bg=${baseline.background} border=${baseline.borderColor}`)
     check('原生 status 语义和无障碍名称完整，但视觉上不加描述', baseline.role === 'status' && baseline.ariaLive === 'polite' && baseline.ariaAtomic === 'true' && baseline.ariaLabel === '当前界面缩放：100%' && baseline.title.includes('界面缩放 100%') && baseline.title.includes('Ctrl+Alt+0') && baseline.tabIndex === -1 && baseline.pointerEvents === 'none', `role=${baseline.role} aria=${baseline.ariaLabel} pe=${baseline.pointerEvents}`)
     await cdp.screenshot('100-header.png')
@@ -295,7 +312,8 @@ async function main() {
     await sleep(800)
     m = await settle(cdp, (v) => v.collapsed && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '100%', 'collapsed 100%, still exactly one')
     report.evidence.at100Collapsed = m
-    check('收起侧栏后仍只有一个「100%」，在标题栏原位不动', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '100%' && m.visible[0].inOverlayLayer && Math.abs(m.visible[0].rect.left - baseline.rect.left) < 0.01 && Math.abs(m.visible[0].rect.top - baseline.rect.top) < 0.01, `visible=${m.visible.length} rect=${m.visible[0]?.rect.left.toFixed(1)}..${m.visible[0]?.rect.right.toFixed(1)},${m.visible[0]?.rect.top.toFixed(1)}`)
+    const collapsedMenu = menuBarOf(m)
+    check('收起侧栏后仍只有一个「100%」，并跟随左移后的应用/编辑菜单', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '100%' && m.visible[0].inOverlayLayer && collapsedMenu !== null && Math.abs(m.visible[0].rect.left - collapsedMenu.right - 10) <= 0.6 && Math.abs(m.visible[0].rect.left - 192) <= 0.6 && Math.abs(m.visible[0].rect.left - baseline.rect.left - 36) <= 0.6, `visible=${m.visible.length} rect=${m.visible[0]?.rect.left.toFixed(1)}..${m.visible[0]?.rect.right.toFixed(1)} menuRight=${collapsedMenu?.right.toFixed(1)}`)
     check('收起/展开切换不创建第二份读数节点', documentCountIsOne(m) && m.rows[0].childElements === 0)
 
     // ── Real chords while collapsed: the single badge follows every value ──
@@ -307,7 +325,9 @@ async function main() {
       m = await settle(cdp, (v) => v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === pct, `single collapsed readout ${pct}`)
       const row = m.visible[0]
       check(`${pct}：唯一徽标的纯文本、可访问名称、存储与根 zoom 同步`, row.innerText === pct && row.textContent === pct && row.ariaLabel === `当前界面缩放：${pct}` && row.title.includes(`界面缩放 ${pct}`) && m.marker && m.stored === String(factor) && m.zoom === expectedZoom(factor), `text=${row.innerText} aria=${row.ariaLabel} zoom=${m.zoom} stored=${m.stored}`)
-      check(`${pct}：徽标仍完整位于标题栏右侧，离原生按钮的物理间距不随缩放漂移`, row.rect.left > m.viewport.width * 0.5 && row.rect.right <= m.viewport.width && row.rect.top >= 0 && row.rect.bottom <= m.viewport.height && Math.abs(m.viewport.width - row.rect.right - 148) <= 1.5 && m.document.width <= m.viewport.width + 1 && m.document.height <= m.viewport.height + 1, `rect=${row.rect.left.toFixed(1)}..${row.rect.right.toFixed(1)} × ${row.rect.top.toFixed(1)}..${row.rect.bottom.toFixed(1)} rightGap=${(m.viewport.width - row.rect.right).toFixed(1)} doc=${m.document.width}x${m.document.height}`)
+      const menu = menuBarOf(m)
+      const zoom = Number(m.zoom)
+      check(`${pct}：徽标仍在应用/编辑之后，间距随同一倍率缩放`, row.rect.left < m.viewport.width * 0.5 && row.rect.right <= m.viewport.width && row.rect.top >= 0 && row.rect.bottom <= m.viewport.height && menu !== null && Math.abs(row.rect.left - menu.right - 10 * zoom) <= 1 && Math.abs((row.rect.top + row.rect.bottom) / 2 - (menu.top + menu.bottom) / 2) <= 0.8 && m.document.width <= m.viewport.width + 1 && m.document.height <= m.viewport.height + 1, `rect=${row.rect.left.toFixed(1)}..${row.rect.right.toFixed(1)} × ${row.rect.top.toFixed(1)}..${row.rect.bottom.toFixed(1)} menuRight=${menu?.right.toFixed(1)} gap=${menu === null ? '-' : (row.rect.left - menu.right).toFixed(1)} doc=${m.document.width}x${m.document.height}`)
       if ([100, 160, 200].includes(Math.round(factor * 100))) report.evidence[`at${Math.round(factor * 100)}Collapsed`] = m
       if ([160, 200].includes(Math.round(factor * 100))) await cdp.screenshot(`${Math.round(factor * 100)}-collapsed-header.png`)
     }
@@ -327,7 +347,9 @@ async function main() {
     for (const pct of ['90%', '80%', '70%']) {
       await press(cdp, '-')
       m = await settle(cdp, (v) => v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === pct, `lower range ${pct}`)
-      check(`缩小到 ${pct}：单个徽标同步且完整留在标题栏右侧`, m.visible[0].innerText === pct && m.visible[0].ariaLabel === `当前界面缩放：${pct}` && m.visible[0].inOverlayLayer && m.visible[0].rect.left > m.viewport.width * 0.5 && m.visible[0].rect.right <= m.viewport.width && Math.abs(m.viewport.width - m.visible[0].rect.right - 148) <= 1 && m.marker && m.document.width <= m.viewport.width + 1, `text=${m.visible[0].innerText} rect=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} rightGap=${(m.viewport.width - m.visible[0].rect.right).toFixed(1)}`)
+      const menu = menuBarOf(m)
+      const zoom = Number(m.zoom)
+      check(`缩小到 ${pct}：单个徽标同步且仍贴在应用/编辑菜单之后`, m.visible[0].innerText === pct && m.visible[0].ariaLabel === `当前界面缩放：${pct}` && m.visible[0].inOverlayLayer && m.visible[0].rect.left < m.viewport.width * 0.5 && m.visible[0].rect.right <= m.viewport.width && menu !== null && Math.abs(m.visible[0].rect.left - menu.right - 10 * zoom) <= 1 && m.marker && m.document.width <= m.viewport.width + 1, `text=${m.visible[0].innerText} rect=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} menuRight=${menu?.right.toFixed(1)} gap=${menu === null ? '-' : (m.visible[0].rect.left - menu.right).toFixed(1)}`)
     }
     await press(cdp, '-')
     m = await settle(cdp, (v) => v.visible.length === 1 && v.visible[0].value === '70%', 'lower bound')
@@ -337,11 +359,13 @@ async function main() {
     // ── Expand at 160% (the user's screenshot value): still one readout, no sidebar footer copy ──
     await clickAria(cdp, '打开侧边栏')
     m = await settle(cdp, (v) => !v.collapsed && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '100%', 'expanded again')
-    check('重新展开侧栏：读数仍只有标题栏这一个，原侧栏底部无副本', m.rows.length === 1 && m.visible[0].inOverlayLayer, `rows=${m.rows.length} text=${m.visible[0].innerText}`)
+    const expandedAgainMenu = menuBarOf(m)
+    check('重新展开侧栏：读数仍只有一个，并回到菜单右侧 156px 起点', m.rows.length === 1 && m.visible[0].inOverlayLayer && expandedAgainMenu !== null && Math.abs(m.visible[0].rect.left - 156) <= 0.6 && Math.abs(m.visible[0].rect.left - expandedAgainMenu.right - 10) <= 0.6, `rows=${m.rows.length} text=${m.visible[0].innerText} left=${m.visible[0].rect.left.toFixed(1)} menuRight=${expandedAgainMenu?.right.toFixed(1)}`)
     for (let step = 0; step < 6; step += 1) await press(cdp, '=')
     m = await settle(cdp, (v) => v.marker && v.stored === '1.6' && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '160%', '160% expanded, one readout')
     report.evidence.at160Expanded = m
-    check('160% 展开侧栏时仍只有标题栏右侧的一个「160%」徽标', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && m.visible[0].childElements === 0 && m.visible[0].inOverlayLayer && m.visible[0].rect.left > m.viewport.width * 0.5 && m.visible[0].rect.right <= m.viewport.width && m.document.width <= m.viewport.width + 1 && m.document.height <= m.viewport.height + 1, `text=${m.visible[0].innerText} rect=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} × ${m.visible[0].rect.top.toFixed(1)}..${m.visible[0].rect.bottom.toFixed(1)}`)
+    const menu160 = menuBarOf(m)
+    check('160% 展开侧栏时仍只有应用/编辑菜单后的一个「160%」徽标', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && m.visible[0].childElements === 0 && m.visible[0].inOverlayLayer && menu160 !== null && Math.abs(m.visible[0].rect.left - menu160.right - 16) <= 1 && Math.abs(m.visible[0].rect.left - 249.6) <= 1 && m.visible[0].rect.top >= 0 && m.visible[0].rect.bottom <= m.viewport.height && m.document.width <= m.viewport.width + 1 && m.document.height <= m.viewport.height + 1, `text=${m.visible[0].innerText} rect=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} × ${m.visible[0].rect.top.toFixed(1)}..${m.visible[0].rect.bottom.toFixed(1)} menuRight=${menu160?.right.toFixed(1)}`)
     await cdp.screenshot('160-header.png')
 
     // Collapse and expand once more at 160%; transient rendering must still contain one node.
@@ -354,7 +378,8 @@ async function main() {
     check('160% 侧栏收起动画过程中采样 5 次，始终只有 1 个可见节点', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].value === '160%')
     await clickAria(cdp, '打开侧边栏')
     m = await settle(cdp, (v) => !v.collapsed && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '160%', '160 re-expanded')
-    check('160% 重新展开后没有残留重复徽标', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%')
+    const menu160Again = menuBarOf(m)
+    check('160% 重新展开后没有残留重复徽标，位置重新贴合菜单', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && menu160Again !== null && Math.abs(m.visible[0].rect.left - menu160Again.right - 16) <= 1, `left=${m.visible[0].rect.left.toFixed(1)} menuRight=${menu160Again?.right.toFixed(1)}`)
 
     // ── Reload persistence through the same single slot ──
     await cdp.send('Page.reload', { ignoreCache: true })
@@ -377,6 +402,13 @@ async function main() {
     console.log(`screenshots: ${screenshots.length}`)
     process.exitCode = failed === 0 ? 0 : 1
   }
+}
+
+function menuBarOf(measurement) {
+  const row = measurement.titleChrome.find((item) => item.role === 'menubar')
+  if (row === undefined) return null
+  const [left, top, right, bottom] = row.rect
+  return { left, top, right, bottom }
 }
 
 function documentCountIsOne(measurement) {

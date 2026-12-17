@@ -1,11 +1,11 @@
 # dsh-page-zoom
 
-像浏览器整页缩放一样缩放 DeepSeek Harness 整个界面：字号、间距、控件一起变化，而不是只改字号。当前版本 **1.2.1**，缩放范围 **70%–200%**；活跃会话里的「环境」卡片、输入区与右侧栏均已做高倍率适配，并在标题栏右侧显示一个极简的实时百分比。
+像浏览器整页缩放一样缩放 DeepSeek Harness 整个界面：字号、间距、控件一起变化，而不是只改字号。当前版本 **1.2.2**，缩放范围 **70%–200%**；活跃会话里的「环境」卡片、输入区与右侧栏均已做高倍率适配，并在 Windows 标题栏左上角「应用 / 编辑」之后显示一个极简的实时百分比。
 
 Page zoom for the DeepSeek Harness web interface. Scaling is applied as CSS `zoom` on the document
 root, so the layout viewport is divided by the factor and the page keeps filling the window.
 
-> 1.2.1 已发布到 npm registry 并推送到 GitHub `main`。它把 1.2.0 的底部读数/收起副本改为**唯一一个标题栏百分比徽标**：不显示放大镜或“界面缩放”文字，不放在侧栏底部，不再有第二份读数。1.2.1 在 DSH Desktop **0.3.0-rc.3** 隔离实例完成 41/41 项真机回归；1.1.1 的 32 项兼容回归与 156 项活跃会话回归是此前基线。其他机器可在 **插件 → 添加插件** 直接填 `dsh-page-zoom`（或钉死 `dsh-page-zoom@1.2.1`）。
+> 1.2.2 已发布到 npm registry 并推送到 GitHub `main`。它把 1.2.1 的右侧标题栏徽标移到用户指定的**左上角「应用 / 编辑」之后**，仍是唯一一个只写百分比的低对比度小徽标。1.2.2 在 DSH Desktop **0.3.0-rc.3** 隔离实例完成 42/42 项真机回归；1.1.1 的 32 项兼容回归与 156 项活跃会话回归是此前基线。其他机器可在 **插件 → 添加插件** 直接填 `dsh-page-zoom`（或钉死 `dsh-page-zoom@1.2.2`）。
 
 ## 快捷键 / Shortcuts
 
@@ -25,32 +25,32 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 
 ## 实时缩放读数 / Live zoom readout
 
-- **唯一位置**：Windows 标题栏右侧、原生最小化/最大化/关闭按钮左边，一个很小的圆角徽标。视觉内容**严格只有百分比**，例如 `160%`；没有放大镜、标题、说明文字或额外按钮。
+- **唯一位置**：Windows 标题栏左上角「应用 / 编辑」之后，一个很小的圆角徽标。视觉内容**严格只有百分比**，例如 `160%`；没有放大镜、标题、说明文字或额外按钮。
 - **克制的中性样式**：24px 高、12px 字号、8px 圆角、深色中性底和极细边框，与标题栏融为一体。100% 时文字较柔和；非 100% 只把文字与边框略微提亮，不再反白填充，也不占据输入区、侧栏脚或会话正文。
-- **任意页面、任意侧栏状态都只有这一个**：它由单个 `shell.overlay` 槽位注册，以 `right: calc(148px / 当前因子)` 固定停在原生窗口按钮左侧；侧栏展开、收起或浮层抽屉不会移动、复制或隐藏它。100% 也明确显示 `100%`。
+- **任意页面、任意侧栏状态都只有这一个**：它由单个 `shell.overlay` 槽位注册。侧栏展开时左边起点为 156px，紧跟右缘 146px 的菜单（间隔 10px）；侧栏收起时宿主在中间加入 28px 的新建按钮并把菜单移到 84..182px，徽标相应到 192px，仍间隔 10px。所有尺寸与宿主标题栏一起随缩放变化；不改放侧栏、输入区或正文，也不产生第二份。100% 也明确显示 `100%`。
 - 徽标直接订阅驱动 `zoom` 的同一个因子：每按一次快捷键都立即更新，70%–200% 边界、`Ctrl+Alt+0` 复位和刷新后自动恢复都会如实显示；不存在第二份比例状态。它不拦截鼠标、不占 Tab 焦点，带有 `role="status"`、`aria-live="polite"`、`aria-atomic="true"` 和本地化的 `aria-label` / `title`。
 - 使用 React 19 外部存储订阅与 DSH 主题别名，自动跟随明暗主题和中英文界面，不读取其他插件的 DOM。宿主没有 `slots` 服务时只跳过徽标，缩放快捷键仍可用；非 Windows 平台不套用此 Windows 标题栏几何，因此不显示该徽标，避免遮挡各自的原生界面。
 
 ## 安装 / Install
 
 **想要「有新版就提示更新」→ 从 npm 安装**（推荐）—— **Plugins → Add plugin** 填 `dsh-page-zoom`
-（或钉死版本 `dsh-page-zoom@1.2.1`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
+（或钉死版本 `dsh-page-zoom@1.2.2`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
 点开能看到 `从 x.y.z 更新到 a.b.c`、逐步进度，失败会自动回滚。
 
 **国内网络（不用 Git、不用 npm registry）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
 ```
-https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.2.1.tgz
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.2.2.tgz
 ```
 
 cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容校验一致）：
 `gcore.jsdelivr.net` / `fastly.jsdelivr.net`，
-或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.2.1.tgz`、
-`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.2.1.tgz`。
+或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.2.2.tgz`、
+`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.2.2.tgz`。
 
 其他方式：
 
-1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.2.1`）。
+1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.2.2`）。
    包已在 npm 上，国内会自动走 `registry.npmmirror.com` 镜像。
 2. **从插件市场索引安装** — **Plugins → Discover** 添加索引
    `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`，
@@ -58,7 +58,7 @@ cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容
    网络条件一般时优先用上面的 tgz 直链）。
 3. **从 Git 源安装** — 填 `github:xiaowai250/dsh-page-zoom`，或钉死 commit：
    `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c`（这个 commit 是 1.0.0）。
-4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.2.1.tgz`，Add plugin 里填它的绝对路径。
+4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.2.2.tgz`，Add plugin 里填它的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
 
@@ -119,7 +119,7 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
    插件只对宿主公式本来为正的结果乘 `1.05` 越过 `1px` 门槛（零仍是零）。190%+ 在宽窗口进入 `packed`：
    临时放开宿主的 `--dsh-chat-end-reserve-max`，让宿主自己把面板与输入区排开；离开该档位或回到 100% 即清除。
 
-实时读数通过 `ctx.inject(['slots'], …)` 可选接入，**只注册一个** `shell.overlay` 条目。它是一个绝对定位、`pointer-events:none` 的徽标，`React.useSyncExternalStore` 订阅同一个闭包因子与 `Set` 监听器；设置、复位、卸载时同步更新或释放。右侧物理间距用 `calc(148px / var(--dsh-page-zoom-factor, 1))` 抵消根缩放，因而 70%–200% 都停在原生窗口按钮左边约 10px，既不会覆盖系统按钮，也不会随缩放左右漂移。组件只有一个文本子节点，没有隐藏的第二实例或依赖侧栏 DOM 状态的显示条件。
+实时读数通过 `ctx.inject(['slots'], …)` 可选接入，**只注册一个** `shell.overlay` 条目。它是一个绝对定位、`pointer-events:none` 的徽标，`React.useSyncExternalStore` 订阅同一个闭包因子与 `Set` 监听器；设置、复位、卸载时同步更新或释放。用 `top:8px` 与 28px 高菜单按钮垂直居中；`left` 在侧栏展开时为 156px（紧邻右缘 146px 的「应用 / 编辑」菜单），根元素带 `[data-sidebar-collapsed="true"]` 时为 192px（宿主插入新建按钮后菜单移到 84..182px）。菜单、徽标同倍率缩放，实测 70%–200% 间距恒为 `10 × 当前倍率` 物理像素。组件只有一个文本子节点，没有隐藏的第二实例或重复读数。
 
 三个命令同时声明桌面端与浏览器端默认键位（Linux 浏览器例外，见上）；比例先写 `localStorage`，
 在 HTTP(S) 页面上再写一份同名 cookie，让浏览器端换端口重启后也能读回。
@@ -135,7 +135,7 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
 node --test test/client.test.mjs
 ```
 
-找不到 DSH 安装目录时，依赖真实规则的两条断言会自动跳过（可用 `DSH_CLIENT_SHORTCUTS_SRC` 指定 `dsh-client-shortcuts/src` 路径）。1.2.1 起共 **24** 项，包括唯一注册、纯百分比文本且无图标/标签、外部存储订阅、中英文与无障碍名称、100%→200%→70% 数值、中性样式令牌、卸载清理以及无 `slots` 时的降级。
+找不到 DSH 安装目录时，依赖真实规则的两条断言会自动跳过（可用 `DSH_CLIENT_SHORTCUTS_SRC` 指定 `dsh-client-shortcuts/src` 路径）。1.2.2 起共 **24** 项，包括唯一注册、纯百分比文本且无图标/标签、外部存储订阅、中英文与无障碍名称、100%→200%→70% 数值、中性样式令牌、卸载清理以及无 `slots` 时的降级。
 
 **2. 真浏览器界面测试**（`npm run test:browser`，然后打开 `http://127.0.0.1:8899/test/browser/index.html`）——
 在真实 Chromium 里加载真正的 `client.js`，验证 DOM 桩测不到的东西：`getComputedStyle(html).zoom`、
@@ -187,11 +187,11 @@ node test/desktop/chat-panel-run.mjs --port 9344
 node test/desktop/indicator-run.mjs --port 9341
 ```
 
-用真实 `Ctrl+Alt+=/-/0` 键序验证：整个页面始终只有 1 个读数节点，内容严格只有百分比；100% 为 47×24px（默认 1280×820 渲染视口）、中性底色；110%–200% 与 90%–70% 每档同步更新且右侧物理间距恒为 148px；160% 正是用户反馈值，展开、收起、收起动画中 5 次采样及重新展开后都只有一个 `160%`；标题栏无图标/标签/第二副本，刷新直接恢复 160%。在 1280×820 隔离窗口实测 **41/41** 通过，报告与五张截图为 `test/desktop/results/readout-1.2.1-final/report.json`，归纳见 `docs/INDICATOR-1.2.1.md`。
+用真实 `Ctrl+Alt+=/-/0` 键序验证：整个页面始终只有 1 个读数节点，内容严格只有百分比；100% 展开为 `x=156..203, y=8..32`（47×24px）并紧跟 `x=48..146` 的应用/编辑菜单；收起时徽标移到 `x=192..239`，跟随移到 `x=84..182` 的菜单。110%–200% 与 90%–70% 每档同步更新，实测间距为 `11,12,…,20px` 与 `9,8,7px`，始终等于 `10×缩放倍率`；徽标中心与菜单中心每档对齐。160% 时展开 `x=249.6..323.6`、收起 `x=307.2..381.2`，动画中 5 次采样及重新展开都只有一个 `160%`；标题栏无图标/标签/第二副本，刷新直接恢复 160%。在 1280×820 隔离窗口实测 **42/42** 通过，报告与五张截图为 `test/desktop/results/left-1.2.2-final/report.json`，归纳见 `docs/INDICATOR-1.2.2.md`。
 
 ## 兼容性 / Compatibility
 
-- `engines.dsh`: `>=0.2.0-0`，范围未收紧。**1.2.1 的标题栏徽标真机回归在 Desktop 0.3.0-rc.3、Windows 10、1280×820 隔离窗口**完成，41/41 通过；底层缩放、页头修复、右栏/弹窗补偿与环境面板停靠代码自 1.1.1 起未改，1.1.1 当时在 2560×1400 完成 32+156 项回归。0.2.x 旧版本未重新跑真机，其中无 `slots` 的宿主按设计仅不含徽标；macOS/Linux 的徽标位置未实测，当前不启用。
+- `engines.dsh`: `>=0.2.0-0`，范围未收紧。**1.2.2 的标题栏徽标真机回归在 Desktop 0.3.0-rc.3、Windows 10、1280×820 隔离窗口**完成，42/42 通过；底层缩放、页头修复、右栏/弹窗补偿与环境面板停靠代码自 1.1.1 起未改，1.1.1 当时在 2560×1400 完成 32+156 项回归。0.2.x 旧版本未重新跑真机，其中无 `slots` 的宿主按设计仅不含徽标；macOS/Linux 的徽标位置未实测，当前不启用。位置偏移按中文 Windows Desktop 的应用/编辑菜单校准，其他语言标签宽度未实测。
 - 无 npm 运行时依赖：Client 半注入 `@deepseek-ai/dsh-client-shortcuts` 与 `@deepseek-ai/dsh-client-locale`，并从宿主共享模块表 `require('react')`；两者随 DSH 安装提供，因此包内不声明 dependencies。
 
 ## License

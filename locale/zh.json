@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "界面缩放",
-    "description": "像浏览器一样缩放整个界面，并在顶部工具区显示一个极简的实时百分比徽标：Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。",
+    "description": "像浏览器一样缩放整个界面，并在 Windows 标题栏左上角「应用 / 编辑」之后显示一个极简的实时百分比徽标：Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。",
     "detail": "docs/DETAIL.md"
   }
 }

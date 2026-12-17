@@ -49,10 +49,10 @@
  *
  * Live readout: when the host provides its Client `slots` service, the current
  * percentage is the only visible content of one small, read-only badge in the
- * Windows title-bar strip, just left of the native caption controls. It is a
- * single `shell.overlay` registration for the whole frame, not a sidebar or
- * conversation-header row, so it remains visible on blank and active sessions,
- * on other panels, and through sidebar changes without ever duplicating.
+ * Windows title-bar strip, immediately after the application menu at the upper
+ * left. It is a single `shell.overlay` registration for the whole frame, not a
+ * sidebar or conversation-header row, so it remains visible on blank and active
+ * sessions, on other panels, and through sidebar changes without ever duplicating.
  * React subscribes to the same factor that drives `zoom`; the slot is optional
  * so shortcuts still activate on older DSH builds without slots.
  */
@@ -194,22 +194,24 @@ window.__ModuleLoader__.load({
 
       /*
        * One quiet percentage badge in the frame-wide overlay layer. On Windows
-       * it sits in the otherwise empty title-bar strip, just left of the native
-       * caption controls. The outer right inset scales by 1 / zoom so its
-       * physical gap from those unzoomed OS controls remains constant, while the
-       * badge itself follows the interface zoom like every other DOM control.
-       * The percentage is its entire visible content: no icon, caption, second
-       * copy or accent-filled pill. Leaving 100% only strengthens the label and
-       * hairline border. Other platforms do not share this Windows title-bar
-       * geometry, so the readout stays hidden there instead of overlapping their
-       * own app chrome.
+       * it sits in the otherwise empty title-bar strip, immediately after the
+       * application/edit menu at the upper left. Both the host title bar and
+       * this DOM badge zoom together, so fixed CSS offsets keep their spacing:
+       * expanded sidebar menu ends at x=146, badge starts at x=156; the collapsed
+       * title bar inserts a 28px New Session control, shifts the menu to x=182,
+       * and the badge follows to x=192. top:8px centres its 24px height on the
+       * 28px menu buttons at y=6..34. The percentage is its entire visible
+       * content: no icon, caption, second copy or accent-filled pill. Leaving
+       * 100% only strengthens the label and hairline border. Other platforms do
+       * not share this Windows title-bar geometry, so the readout stays hidden
+       * there instead of overlapping their own app chrome.
        */
       .dsh-page-zoom-readout{
         display:none;
         position:absolute;
         z-index:30;
         top:8px;
-        right:16px;
+        left:156px;
         box-sizing:border-box;
         flex:none;
         align-items:center;
@@ -235,7 +237,9 @@ window.__ModuleLoader__.load({
       }
       html[data-windows-titlebar] .dsh-page-zoom-readout{
         display:inline-flex;
-        right:calc(148px / var(--dsh-page-zoom-factor, 1));
+      }
+      html[data-windows-titlebar]:has([data-sidebar-collapsed="true"]) .dsh-page-zoom-readout{
+        left:192px;
       }
       html[data-page-zoom] .dsh-page-zoom-readout{
         border-color:var(--dsw-alias-border-l2);
