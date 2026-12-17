@@ -47,16 +47,14 @@
  * changes; there the factor is mirrored into a cookie, because cookies ignore
  * the port, and read back from it on the next launch.
  *
- * Live readout: when the host provides its Client `slots` service, a compact
- * percentage sits as a non-interactive status row above Settings in the
- * sidebar foot (`sidebar.footer.action`). It is an external-store subscription
- * rather than a second source of truth: every shortcut change rerenders the
- * readout from the same factor that drives `zoom`, including 100%. The slot is
- * optional so the shortcuts still activate on older DSH builds without slots.
- * Windows hides the whole sidebar foot while its sidebar is collapsed, so a
- * second, CSS-gated copy lives in `shell.overlay` as a compact title-bar pill.
- * Only one is displayed: the overlay appears only with the collapsed Windows
- * sidebar, and otherwise stays display:none outside the accessibility tree.
+ * Live readout: when the host provides its Client `slots` service, the current
+ * percentage is the only visible content of one small, read-only badge in the
+ * Windows title-bar strip, just left of the native caption controls. It is a
+ * single `shell.overlay` registration for the whole frame, not a sidebar or
+ * conversation-header row, so it remains visible on blank and active sessions,
+ * on other panels, and through sidebar changes without ever duplicating.
+ * React subscribes to the same factor that drives `zoom`; the slot is optional
+ * so shortcuts still activate on older DSH builds without slots.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-page-zoom',
@@ -195,123 +193,53 @@ window.__ModuleLoader__.load({
       }
 
       /*
-       * Live zoom readout contributed through the host's allocated
-       * sidebar.footer.action seat. The wrapper stays transparent and
-       * non-interactive; the percentage uses the active theme's aliases in both
-       * light and dark themes. At 100% it stays a quiet outlined pill; while a
-       * non-100% factor is applied the pill inverts onto brand-primary with the
-       * theme's base background as ink, so the changed state is unmistakable in
-       * both monochrome and coloured themes. The rail form fits the host's 36px
-       * control box; the wide form lets its label truncate before the value.
+       * One quiet percentage badge in the frame-wide overlay layer. On Windows
+       * it sits in the otherwise empty title-bar strip, just left of the native
+       * caption controls. The outer right inset scales by 1 / zoom so its
+       * physical gap from those unzoomed OS controls remains constant, while the
+       * badge itself follows the interface zoom like every other DOM control.
+       * The percentage is its entire visible content: no icon, caption, second
+       * copy or accent-filled pill. Leaving 100% only strengthens the label and
+       * hairline border. Other platforms do not share this Windows title-bar
+       * geometry, so the readout stays hidden there instead of overlapping their
+       * own app chrome.
        */
-      .dsh-page-zoom-indicator{
-        box-sizing:border-box;
-        flex:1 1 auto;
-        min-width:0;
-        display:flex;
-        align-items:center;
-        gap:8px;
-        height:34px;
-        margin:4px 0;
-        padding:0 8px;
-        border-radius:10px;
-        color:var(--dsw-alias-label-secondary);
-        font-family:inherit;
-        font-size:13px;
-        line-height:18px;
-        user-select:none;
-        -webkit-user-select:none;
-      }
-      .dsh-page-zoom-indicator-glyph{
-        flex:none;
-        display:block;
-        opacity:.8;
-      }
-      .dsh-page-zoom-indicator-label{
-        flex:1 1 auto;
-        min-width:0;
-        overflow:hidden;
-        text-overflow:ellipsis;
-        white-space:nowrap;
-      }
-      .dsh-page-zoom-indicator-value{
-        box-sizing:border-box;
-        flex:none;
-        min-width:46px;
-        padding:1px 7px;
-        border:1px solid var(--dsw-alias-border-l1);
-        border-radius:999px;
-        background:var(--dsw-alias-bg-layer-1);
-        color:var(--dsw-alias-label-primary);
-        font-size:12px;
-        font-weight:600;
-        line-height:18px;
-        letter-spacing:.01em;
-        text-align:center;
-        font-variant-numeric:tabular-nums;
-        font-feature-settings:"tnum";
-      }
-      html[data-page-zoom] .dsh-page-zoom-indicator{color:var(--dsw-alias-label-primary)}
-      html[data-page-zoom] .dsh-page-zoom-indicator-value{
-        border-color:var(--dsw-alias-brand-primary);
-        background:var(--dsw-alias-brand-primary);
-        color:var(--dsw-alias-bg-base);
-      }
-      .dsh-page-zoom-indicator[data-rail]{
-        flex:none;
-        justify-content:center;
-        gap:0;
-        width:36px;
-        height:36px;
-        margin:0;
-        padding:0;
-      }
-      .dsh-page-zoom-indicator[data-rail] .dsh-page-zoom-indicator-value{
-        min-width:0;
-        padding:0;
-        border:0;
-        background:transparent;
-        font-size:11px;
-        line-height:16px;
-        letter-spacing:0;
-      }
-
-      /*
-       * Windows title-bar fallback. DSH 0.3 hides the entire sidebar foot in
-       * its collapsed Windows layout, so the footer copy above would vanish.
-       * This compact copy shares the same live store and is displayed only
-       * while the frame reports the collapsed sidebar; it is click-through and
-       * centred in the free title-bar band, clear of the leading menu controls
-       * and the conversation's right-side controls below.
-       */
-      .dsh-page-zoom-indicator-overlay{
+      .dsh-page-zoom-readout{
         display:none;
         position:absolute;
         z-index:30;
-        top:5px;
-        left:50%;
-        width:auto;
-        max-width:calc(100vw - 320px);
-        height:30px;
-        margin:0;
-        padding:0 4px 0 10px;
-        gap:7px;
-        border:1px solid var(--dsw-alias-border-l1);
-        border-radius:999px;
-        background:var(--dsw-alias-bg-layer-1);
-        pointer-events:none;
-        transform:translateX(-50%);
-      }
-      html[data-windows-titlebar] [data-sidebar-collapsed="true"] .dsh-page-zoom-indicator-overlay{
-        display:flex;
-      }
-      html[data-page-zoom] .dsh-page-zoom-indicator-overlay{
-        border-color:var(--dsw-alias-brand-primary);
-      }
-      .dsh-page-zoom-indicator-overlay .dsh-page-zoom-indicator-value{
-        min-width:42px;
+        top:8px;
+        right:16px;
+        box-sizing:border-box;
+        flex:none;
+        align-items:center;
+        justify-content:center;
+        min-width:44px;
+        height:24px;
         padding:0 7px;
-        background:var(--dsw-alias-bg-layer-2);
+        border:1px solid var(--dsw-alias-border-l1);
+        border-radius:8px;
+        background:var(--dsw-alias-bg-layer-1);
+        color:var(--dsw-alias-label-secondary);
+        font-family:inherit;
+        font-size:12px;
+        font-weight:500;
+        line-height:18px;
+        letter-spacing:.02em;
+        font-variant-numeric:tabular-nums;
+        font-feature-settings:"tnum";
+        white-space:nowrap;
+        user-select:none;
+        -webkit-user-select:none;
+        pointer-events:none;
+      }
+      html[data-windows-titlebar] .dsh-page-zoom-readout{
+        display:inline-flex;
+        right:calc(148px / var(--dsh-page-zoom-factor, 1));
+      }
+      html[data-page-zoom] .dsh-page-zoom-readout{
+        border-color:var(--dsw-alias-border-l2);
+        color:var(--dsw-alias-label-primary);
       }
     `;
 
@@ -419,7 +347,6 @@ window.__ModuleLoader__.load({
               increase: '放大界面',
               decrease: '缩小界面',
               reset: '重置界面缩放',
-              indicatorLabel: '界面缩放',
               indicatorAria: '当前界面缩放：{value}',
               indicatorTip: '界面缩放 {value}。Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。',
             },
@@ -427,7 +354,6 @@ window.__ModuleLoader__.load({
               increase: 'Zoom in interface',
               decrease: 'Zoom out interface',
               reset: 'Reset interface zoom',
-              indicatorLabel: 'Page zoom',
               indicatorAria: 'Current page zoom: {value}',
               indicatorTip: 'Page zoom {value}. Ctrl+Alt+= zoom in, Ctrl+Alt+- zoom out, Ctrl+Alt+0 reset to 100%.',
             },
@@ -444,48 +370,19 @@ window.__ModuleLoader__.load({
         };
         const readLiveFactor = () => factor;
 
-        function ZoomIndicator({ wide, t: translateSlot, variant }) {
+        function ZoomReadout({ t: translateSlot }) {
           const liveFactor = React.useSyncExternalStore(subscribeFactor, readLiveFactor, readLiveFactor);
           const value = `${Math.round(liveFactor * 100)}%`;
           const localize = (key) => String(translateSlot(key, { value })).replaceAll('{value}', value);
-          const wideForm = variant === 'titlebar' || wide;
-          const parts = [];
-          if (wideForm) {
-            parts.push(React.createElement('svg', {
-              key: 'glyph',
-              className: 'dsh-page-zoom-indicator-glyph',
-              viewBox: '0 0 16 16',
-              width: 16,
-              height: 16,
-              fill: 'none',
-              'aria-hidden': true,
-            },
-            React.createElement('circle', { cx: 6.75, cy: 6.75, r: 4.25, stroke: 'currentColor', strokeWidth: 1.35 }),
-            React.createElement('path', {
-              d: 'M10 10l3.25 3.25', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round',
-            })));
-            parts.push(React.createElement('span', {
-              key: 'label',
-              className: 'dsh-page-zoom-indicator-label',
-              'aria-hidden': true,
-            }, localize('indicatorLabel')));
-          }
-          parts.push(React.createElement('span', {
-            key: 'value',
-            className: 'dsh-page-zoom-indicator-value',
-            'aria-hidden': true,
-          }, value));
-          return React.createElement('div', {
-            className: `dsh-page-zoom-indicator${variant === 'titlebar' ? ' dsh-page-zoom-indicator-overlay' : ''}`,
+          return React.createElement('span', {
+            className: 'dsh-page-zoom-readout',
             'data-page-zoom-indicator': value,
-            'data-page-zoom-indicator-placement': variant ?? (wide ? 'sidebar' : 'rail'),
-            'data-rail': wideForm ? undefined : '',
             role: 'status',
             'aria-live': 'polite',
             'aria-atomic': true,
             'aria-label': localize('indicatorAria'),
             title: localize('indicatorTip'),
-          }, ...parts);
+          }, value);
         }
 
         ctx.effect(() => {
@@ -507,17 +404,12 @@ window.__ModuleLoader__.load({
         // optional: on a build without them, zoom and shortcuts still apply.
         if (typeof ctx.inject === 'function') {
           ctx.inject(['slots'], (scope) => {
-            scope.slots.inject('sidebar.footer.action', () => scope.slots.register({
-              name: 'sidebar.footer.action',
-              id: 'page-zoom-indicator',
-              locale: NAMESPACE,
-            }, ZoomIndicator));
             scope.slots.inject('shell.overlay', () => scope.slots.register({
               name: 'shell.overlay',
-              id: 'page-zoom-titlebar-indicator',
+              id: 'page-zoom-readout',
+              order: 100,
               locale: NAMESPACE,
-              inject: () => ({ variant: 'titlebar' }),
-            }, ZoomIndicator));
+            }, ZoomReadout));
           });
         }
 
