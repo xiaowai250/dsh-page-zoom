@@ -43,8 +43,8 @@
         "zh": "界面缩放"
       },
       "description": {
-          "en": "Zooms the whole interface like a browser page with a live percentage readout in the sidebar footer or collapsed title bar: Ctrl+Alt+= in, Ctrl+Alt+- out, Ctrl+Alt+0 back to 100%.",
-          "zh": "像浏览器整页缩放一样缩放整个界面，并在侧栏底部或收起的标题栏实时显示当前百分比：Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。"
+        "en": "Zooms the whole interface like a browser page with a live percentage readout in the sidebar footer or collapsed title bar: Ctrl+Alt+= in, Ctrl+Alt+- out, Ctrl+Alt+0 back to 100%.",
+        "zh": "像浏览器整页缩放一样缩放整个界面，并在侧栏底部或收起的标题栏实时显示当前百分比：Ctrl+Alt+= 放大，Ctrl+Alt+- 缩小，Ctrl+Alt+0 恢复 100%。"
       },
       "icon": "https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/icon.svg",
       "author": "YG",
@@ -70,6 +70,16 @@
         }
       },
       "versions": [
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1797493295,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-0"
+          }
+        },
         {
           "version": "1.1.1",
           "publishTimestamp": 1797488399,
