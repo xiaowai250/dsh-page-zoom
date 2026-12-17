@@ -58,6 +58,11 @@ window.__ModuleLoader__.load({
     const MAX = 2;
     const STEP = 0.1;
     const ZOOM_FACTOR = '--dsh-page-zoom-factor';
+    // At 190%+ on a 2560px physical window the host's native 300px dock no
+    // longer has room unless its end-reserve ceiling is relaxed. Keep this
+    // opt-in by factor so narrower windows retain the host's overlay fallback.
+    const PACKED_DOCK_MIN = 1.85;
+    const DOCK_ATTR = 'data-page-zoom-dock';
 
     const round = (value) => Math.round(value * 100) / 100;
     const clamp = (value) => Math.min(MAX, Math.max(MIN, round(value)));
@@ -125,6 +130,45 @@ window.__ModuleLoader__.load({
       }
       html[data-page-zoom][data-windows-titlebar] [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]{
         width:calc(100vw / var(--dsh-page-zoom-factor, 1) - var(--dsh-windows-sidebar-width, 0px)) !important;
+      }
+
+      /*
+       * DSH 0.3.0-rc.3 also docks a Session panel ("环境") beside the
+       * transcript. Its dock probe is meant to be 1px when the gutter has
+       * room, but root CSS zoom can make the measured used width land just
+       * below 1px (0.994px at 110%, 0.998px at 180%). ResizeObserver then
+       * reports no room, so the pinned panel disappears while the composer
+       * can still reserve room for it and look off-centre in the full frame.
+       * Keep the host's positive/zero decision, scaling it clear of the 1px
+       * threshold only when the native formula reports room.
+       */
+      html[data-page-zoom] [data-session-panel-probe]{
+        width:max(
+          0px,
+          calc((var(--dsh-chat-aside-gutter, 0px) - 347px) * 1.05),
+          calc(var(--dsh-session-panel-reserve-room, 0px) * 1.05)
+        ) !important;
+        max-width:1.05px !important;
+      }
+
+      /*
+       * At 190-200% the native minimum gutter (680px content + 348px dock +
+       * margins) is slightly wider than the remaining centre column on this
+       * class of window, so the host switches the pinned panel off. On wide
+       * windows keep the panel docked by allowing the host's own end-reserve
+       * calculation to reserve the additional space. The attribute is set
+       * only for the packed high-zoom range; narrower physical windows keep
+       * the native adaptive fallback instead of overlapping the composer.
+       */
+      @media (min-width:2400px){
+        html[data-page-zoom][data-page-zoom-dock="packed"] [data-conversation-content][data-content-phase="active"] [data-session-panel-probe]{
+          width:1.05px !important;
+          min-width:1.05px !important;
+          max-width:1.05px !important;
+        }
+        html[data-page-zoom][data-page-zoom-dock="packed"] [data-conversation-content][data-content-phase="active"]{
+          --dsh-chat-end-reserve-max:9999px !important;
+        }
       }
 
       /*
@@ -209,6 +253,7 @@ window.__ModuleLoader__.load({
       if (Math.abs(factor - 1) < 0.001) {
         root.style.removeProperty('zoom');
         root.style.removeProperty(ZOOM_FACTOR);
+        root.removeAttribute(DOCK_ATTR);
         root.removeAttribute('data-page-zoom');
         return;
       }
@@ -220,6 +265,8 @@ window.__ModuleLoader__.load({
       // this number, and a unitless custom property is also readable by
       // getComputedStyle without px parsing.
       root.style.setProperty(ZOOM_FACTOR, String(factor));
+      if (factor >= PACKED_DOCK_MIN) root.setAttribute(DOCK_ATTR, 'packed');
+      else root.removeAttribute(DOCK_ATTR);
       root.setAttribute('data-page-zoom', '');
     }
 

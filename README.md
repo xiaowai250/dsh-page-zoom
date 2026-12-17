@@ -1,11 +1,11 @@
 # dsh-page-zoom
 
-像浏览器整页缩放一样缩放 DeepSeek Harness 整个界面：字号、间距、控件一起变化，而不是只改字号。当前版本 **1.1.0**，缩放范围已扩展到 **70%–200%**。
+像浏览器整页缩放一样缩放 DeepSeek Harness 整个界面：字号、间距、控件一起变化，而不是只改字号。当前版本 **1.1.1**，缩放范围 **70%–200%**；活跃会话里的「环境」卡片、输入区与右侧栏均已做高倍率适配。
 
 Page zoom for the DeepSeek Harness web interface. Scaling is applied as CSS `zoom` on the document
 root, so the layout viewport is divided by the factor and the page keeps filling the window.
 
-> 1.1.0 已发布到 npm registry 并推送到 GitHub `main`，在 DSH Desktop **0.3.0-rc.3** 上完成真机回归。其他机器可在 **插件 → 添加插件** 直接填 `dsh-page-zoom`（或钉死 `dsh-page-zoom@1.1.0`）。
+> 1.1.1 已发布到 npm registry 并推送到 GitHub `main`，在 DSH Desktop **0.3.0-rc.3** 的空白界面与真实活跃会话上完成真机回归。其他机器可在 **插件 → 添加插件** 直接填 `dsh-page-zoom`（或钉死 `dsh-page-zoom@1.1.1`）。
 
 ## 快捷键 / Shortcuts
 
@@ -26,23 +26,23 @@ root, so the layout viewport is divided by the factor and the page keeps filling
 ## 安装 / Install
 
 **想要「有新版就提示更新」→ 从 npm 安装**（推荐）—— **Plugins → Add plugin** 填 `dsh-page-zoom`
-（或钉死版本 `dsh-page-zoom@1.1.0`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
+（或钉死版本 `dsh-page-zoom@1.1.1`）。这样每次发新版，插件页顶部会显示「N 个插件可更新」并给出更新按钮，
 点开能看到 `从 x.y.z 更新到 a.b.c`、逐步进度，失败会自动回滚。
 
 **国内网络（不用 Git、不用 npm registry）** — **Plugins → Add plugin**，填这一条 jsDelivr 直链：
 
 ```
-https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.1.0.tgz
+https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/dist/dsh-page-zoom-1.1.1.tgz
 ```
 
 cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容校验一致）：
 `gcore.jsdelivr.net` / `fastly.jsdelivr.net`，
-或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.0.tgz`、
-`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.0.tgz`。
+或代理形式 `https://gh-proxy.com/https://raw.githubusercontent.com/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.1.tgz`、
+`https://ghfast.top/…`、`https://cdn.statically.io/gh/xiaowai250/dsh-page-zoom/main/dist/dsh-page-zoom-1.1.1.tgz`。
 
 其他方式：
 
-1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.1.0`）。
+1. **从 npm 安装** — **Plugins → Add plugin** 填 `dsh-page-zoom`（或 `dsh-page-zoom@1.1.1`）。
    包已在 npm 上，国内会自动走 `registry.npmmirror.com` 镜像。
 2. **从插件市场索引安装** — **Plugins → Discover** 添加索引
    `https://cdn.jsdelivr.net/gh/xiaowai250/dsh-page-zoom@main/market/index.json`，
@@ -50,7 +50,7 @@ cdn.jsdelivr.net 不通时换镜像（路径不变，逐个实测可用、内容
    网络条件一般时优先用上面的 tgz 直链）。
 3. **从 Git 源安装** — 填 `github:xiaowai250/dsh-page-zoom`，或钉死 commit：
    `git+https://github.com/xiaowai250/dsh-page-zoom.git#773b4b766593514b2b5ddeacaab8322b6f840c8c`（这个 commit 是 1.0.0）。
-4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.1.0.tgz`，Add plugin 里填它的绝对路径。
+4. **离线** — 下载仓库里的 `dist/dsh-page-zoom-1.1.1.tgz`，Add plugin 里填它的绝对路径。
 
 安装完成后快捷键立即生效，无需重启（Host 侧为空实现，能力全部在 Client 半）。
 
@@ -87,6 +87,7 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
   缩放会二次缩放这些绝对定位值，导致裁切），回到 100% 后恢复。
 - 200% 时有效布局宽度变窄，界面会自然进入更紧凑的响应式排布（例如部分文案收成图标、部分设置项需要滚动）；
   这是整页缩放的预期行为。窗口较小时，建议用快捷键临时回到 100% 或 150% 完成复杂配置。
+- 190%–200% 在 2560px 宽窗口上的「环境」停靠面板由 packed 补偿保住；物理窗口窄于 2400px 时保留 DSH 原生的浮层/折叠降级，不会强行挤压输入区。
 - 只在主窗口生效。
 - 浏览器端只在 Windows / macOS 上带默认键位：产品会拒绝浏览器里 Linux 的 `Ctrl` + `Alt` 组合，
   该平台需要在「快捷键」里自己指定一个可用组合。
@@ -95,7 +96,7 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
 
 `client.js` 通过 `window.__ModuleLoader__.load` 注册 Client 模块，向 `shortcuts` 与 `locale` 注册三个命令与中英文文案，
 把缩放比例写到文档根元素的 `zoom`。非 100% 时在根元素加 `data-page-zoom` 并注入一段样式，
-并写入无单位因子 `--dsh-page-zoom-factor`。样式做三类高倍率补偿：
+并写入无单位因子 `--dsh-page-zoom-factor`。样式做四类高倍率补偿：
 
 1. 把「量出来再写回」的吸附页头退回普通布局，避免右侧按钮被 `clip-path` 裁掉。
 2. DSH 0.3.0-rc.3 的右侧栏用 `getBoundingClientRect()` 的视觉宽度决定面板宽度；根元素缩放后该值已被放大，
@@ -104,13 +105,17 @@ node scripts/release.mjs --index-only   # 确认 npm 已有该版本后，把市
 3. 顶层弹窗以固定遮罩为包含块。设置面板原本用未缩放的 `100vh` 计算高度，在 200% 时会比视口还高，
    标题和关闭按钮被顶出屏幕。对直接位于 `role=presentation` 遮罩下的 `role=dialog` 面板加上基于已缩放遮罩的
    `max-height` / `max-width` 约束，使设置等弹窗始终留在视口内。
+4. 真实活跃会话旁的「环境」是 DSH Session 面板：停靠探针写成 `1px`，但在部分倍率下 CSS 取整后只有 `0.994–0.998px`，
+   宿主 `ResizeObserver` 因而误判无空间并隐藏面板；有时宿主仍为它预留输入区空间，于是输入区看起来偏左。
+   插件只对宿主公式本来为正的结果乘 `1.05` 越过 `1px` 门槛（零仍是零）。190%+ 在宽窗口进入 `packed`：
+   临时放开宿主的 `--dsh-chat-end-reserve-max`，让宿主自己把面板与输入区排开；离开该档位或回到 100% 即清除。
 
 三个命令同时声明桌面端与浏览器端默认键位（Linux 浏览器例外，见上）；比例先写 `localStorage`，
 在 HTTP(S) 页面上再写一份同名 cookie，让浏览器端换端口重启后也能读回。
 
 ## 测试 / Tests
 
-四层验证；前三层不需要 DSH 在跑，第四层在隔离的真实 Desktop 实例上跑：
+五层验证；前三层不需要 DSH 在跑，后两层在隔离的真实 Desktop 实例上跑：
 
 **1. 纯 Node 逻辑测试**（`npm test`）——用最小 DOM 桩驱动 `client.js`，并从已安装的 DSH 里取真实的绑定规则
 （`normalizeBinding` / `bindingKey` / `bindingIssue` / `isWebBindingAllowed`）校验默认键位，避免“产品会拒绝的默认键位”这类回归。
@@ -155,9 +160,19 @@ node test/desktop/compat-run.mjs --port 9341
 复位后宿主原生吸附页头是否恢复。每个控件既量矩形又做 `elementFromPoint` 命中测试；报告 `report.json`
 与截图落在 `test/desktop/results/compat-<时间>/`。隔离启动步骤见 `docs/COMPAT-0.3.0-rc.3.md`。
 
+**5. 真实活跃会话「环境」面板与输入区居中回归**（需先在隔离实例里发一条消息形成活跃会话）：
+
+```powershell
+node test/desktop/chat-panel-run.mjs --port 9344
+```
+
+用真实快捷键从 100% 走到 200% 再降回 70%，每一档检查「环境」卡片仍为 `docked` 且在视口内、停靠探针 ≥1px、
+输入区右缘与卡片左缘留有空隙且不重叠、输入区相对自己的 composer seat 居中、页面无滚动溢出。
+用户实际反馈的 110%–200% 及 70%–90% 共 **156/156** 项通过；问题分析与数据见 `docs/CHAT-PANEL-1.1.1.md`。
+
 ## 兼容性 / Compatibility
 
-- `engines.dsh`: `>=0.2.0-0`，范围未收紧；**1.1.0 的完整真机回归在 Desktop 0.3.0-rc.3、Windows 10、2560×1400 窗口**完成，
+- `engines.dsh`: `>=0.2.0-0`，范围未收紧；**1.1.1 的完整真机回归在 Desktop 0.3.0-rc.3、Windows 10、2560×1400 窗口**完成（空白/插件/设置/右侧栏 32 项 + 活跃会话环境面板与输入区 156 项），
   0.2.x 旧版本未在本次重新跑真机回归。
 - 无运行时依赖：Client 半注入 `@deepseek-ai/dsh-client-shortcuts` 与 `@deepseek-ai/dsh-client-locale`，
   两者随 DSH 安装提供，因此包内不声明依赖。

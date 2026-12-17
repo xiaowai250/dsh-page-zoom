@@ -21,6 +21,7 @@ const CLIENT_SOURCE = readFileSync(CLIENT_PATH, 'utf8')
 const STORAGE_KEY = 'dsh.pageZoom.v1'
 const COOKIE_KEY = 'dsh.pageZoom'
 const FACTOR_PROPERTY = '--dsh-page-zoom-factor'
+const DOCK_ATTRIBUTE = 'data-page-zoom-dock'
 
 const RUNTIME_PROFILES = ['desktop:macos', 'desktop:windows', 'desktop:linux', 'web:macos', 'web:windows', 'web:linux']
 
@@ -76,6 +77,7 @@ function boot(options = {}) {
 
 const zoomOf = (dom) => dom.documentElement.style.getPropertyValue('zoom')
 const factorPropertyOf = (dom) => dom.documentElement.style.getPropertyValue(FACTOR_PROPERTY)
+const dockModeOf = (dom) => dom.documentElement.attributes.get(DOCK_ATTRIBUTE) ?? null
 const marked = (dom) => dom.documentElement.hasAttribute('data-page-zoom')
 
 test('registers the three commands and localizes them', () => {
@@ -153,6 +155,7 @@ test('default startup leaves the document untouched at 100%', () => {
   const { dom } = boot()
   assert.equal(zoomOf(dom), '')
   assert.equal(factorPropertyOf(dom), '')
+  assert.equal(dockModeOf(dom), null)
   assert.equal(marked(dom), false)
 })
 
@@ -198,6 +201,19 @@ test('the active stylesheet covers the DSH 0.3.0-rc.3 zoomed-layout contracts', 
   // panel to grow beyond the viewport at 200%.
   assert.match(css, /\[role="presentation"\] > \[role="dialog"\]\{[^}]*max-height:calc\(100% - 2 \* max\(24px, var\(--dsh-frame-overlay-top, 24px\)\)\) !important/u)
   assert.match(css, /\[role="presentation"\] > \[role="dialog"\]\{[^}]*max-width:calc\(100% - 48px\) !important/u)
+
+  // DSH 0.3.0-rc.3 Session panel ("环境") uses a 1px dock probe whose used
+  // width can round just below 1px under root zoom. Scale only positive native
+  // room (zero must stay zero), then opt in the packed range behind the wide
+  // physical-viewport media query.
+  assert.match(css, /\[data-session-panel-probe\]\{[^}]*var\(--dsh-chat-aside-gutter, 0px\) - 347px\) \* 1\.05/u,
+    'dock probe must scale its positive gutter term clear of the 1px threshold')
+  assert.match(css, /\[data-session-panel-probe\]\{[^}]*var\(--dsh-session-panel-reserve-room, 0px\) \* 1\.05/u,
+    'dock probe must scale its positive reserve-room term too')
+  assert.match(css, /@media \(min-width:2400px\)\{[\s\S]*\[data-page-zoom-dock="packed"\] \[data-conversation-content\]\[data-content-phase="active"\] \[data-session-panel-probe\][\s\S]*width:1\.05px !important/u,
+    'wide high-zoom windows need the forced 1.05px probe')
+  assert.match(css, /\[data-page-zoom-dock="packed"\] \[data-conversation-content\]\[data-content-phase="active"\]\{[^}]*--dsh-chat-end-reserve-max:9999px !important/u,
+    'packed mode must let the host reserve enough space for the docked panel')
 })
 
 test('steps by 10% and clamps to 70%..200%', () => {
@@ -205,12 +221,15 @@ test('steps by 10% and clamps to 70%..200%', () => {
   for (let step = 0; step < 20; step += 1) fire(commands, 'pageZoom.increase')
   assert.equal(zoomOf(dom), '2')
   assert.equal(factorPropertyOf(dom), '2')
+  assert.equal(dockModeOf(dom), 'packed')
   for (let step = 0; step < 40; step += 1) fire(commands, 'pageZoom.decrease')
   assert.equal(zoomOf(dom), '0.7')
+  assert.equal(dockModeOf(dom), null)
   for (let step = 0; step < 3; step += 1) fire(commands, 'pageZoom.increase')
   // Exactly 100% drops the inline property instead of writing `zoom: 1`.
   assert.equal(zoomOf(dom), '')
   assert.equal(factorPropertyOf(dom), '')
+  assert.equal(dockModeOf(dom), null)
   assert.equal(marked(dom), false)
 })
 
@@ -225,14 +244,38 @@ test('reaches every intermediate step from 100% to 200% without drift', () => {
   assert.equal(zoomOf(dom), '2', 'another increase at 200% must be a no-op')
 })
 
+test('packed dock compensation activates only at 190%+ and clears when leaving', () => {
+  const { dom, commands } = boot()
+  for (let step = 0; step < 8; step += 1) fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '1.8')
+  assert.equal(dockModeOf(dom), null)
+  fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '1.9')
+  assert.equal(dockModeOf(dom), 'packed')
+  fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '2')
+  assert.equal(dockModeOf(dom), 'packed')
+  fire(commands, 'pageZoom.reset')
+  assert.equal(dockModeOf(dom), null)
+  assert.equal(marked(dom), false)
+  for (let step = 0; step < 9; step += 1) fire(commands, 'pageZoom.increase')
+  assert.equal(zoomOf(dom), '1.9')
+  assert.equal(dockModeOf(dom), 'packed')
+  fire(commands, 'pageZoom.decrease')
+  assert.equal(zoomOf(dom), '1.8')
+  assert.equal(dockModeOf(dom), null)
+})
+
 test('restores 200% from storage and from the cross-port cookie', () => {
   const stored = boot({ storage: { [STORAGE_KEY]: '2' } })
   assert.equal(zoomOf(stored.dom), '2')
   assert.equal(factorPropertyOf(stored.dom), '2')
+  assert.equal(dockModeOf(stored.dom), 'packed')
   assert.equal(marked(stored.dom), true)
   const fromCookie = boot({ cookies: { [COOKIE_KEY]: '2' } })
   assert.equal(zoomOf(fromCookie.dom), '2')
   assert.equal(factorPropertyOf(fromCookie.dom), '2')
+  assert.equal(dockModeOf(fromCookie.dom), 'packed')
   assert.equal(marked(fromCookie.dom), true)
 })
 
@@ -244,6 +287,7 @@ test('reset returns to 100% and drops the marker', () => {
   assert.equal(zoomOf(dom), '')
   assert.equal(marked(dom), false)
   assert.equal(factorPropertyOf(dom), '')
+  assert.equal(dockModeOf(dom), null)
 })
 
 test('unloading the plugin restores 100% but keeps the preference', () => {
@@ -254,6 +298,7 @@ test('unloading the plugin restores 100% but keeps the preference', () => {
   ctx.dispose()
   assert.equal(zoomOf(dom), '')
   assert.equal(factorPropertyOf(dom), '')
+  assert.equal(dockModeOf(dom), null)
   assert.equal(marked(dom), false)
   assert.equal(dom.storage.get(STORAGE_KEY), '0.9')
 })

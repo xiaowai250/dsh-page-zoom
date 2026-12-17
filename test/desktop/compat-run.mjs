@@ -183,14 +183,31 @@ async function clickAria(cdp, label) {
 
 /** Some entries remount once asynchronously (for example after an update check). */
 async function clickAriaUntil(cdp, label, ready) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    if (await clickAria(cdp, label)) {
-      for (let poll = 0; poll < 12; poll += 1) {
-        await sleep(160)
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    if (await cdp.evaluate(ready)) return true
+    // The plugin page briefly disables its actions while a registry refresh is
+    // settling (the refresh itself may time out on an offline test machine).
+    // A synthetic click on a disabled button is silently ignored, so wait for
+    // the control to become actionable and poll longer than one refresh.
+    const clicked = await cdp.evaluate(`(() => {
+      const wanted = ${JSON.stringify(label)};
+      const hit = [...document.querySelectorAll('button')].find((button) => {
+        if (button.disabled || button.getAttribute('aria-label') !== wanted) return false;
+        const r = button.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      });
+      if (hit === undefined) return false;
+      hit.click();
+      return true;
+    })()`)
+    if (clicked) {
+      for (let poll = 0; poll < 30; poll += 1) {
+        await sleep(180)
         if (await cdp.evaluate(ready)) return true
       }
+    } else {
+      await sleep(300)
     }
-    await sleep(250)
   }
   return false
 }
