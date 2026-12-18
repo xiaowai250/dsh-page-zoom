@@ -48,11 +48,14 @@
  * the port, and read back from it on the next launch.
  *
  * Live readout: when the host provides its Client `slots` service, the current
- * percentage is the only visible content of one small, read-only badge in the
- * Windows title-bar strip, immediately after the application menu at the upper
- * left. It is a single `shell.overlay` registration for the whole frame, not a
- * sidebar or conversation-header row, so it remains visible on blank and active
- * sessions, on other panels, and through sidebar changes without ever duplicating.
+ * percentage is the only visible content of one small, read-only badge. With
+ * the Windows sidebar expanded it sits at the right edge inside the sidebar's
+ * bottom "More" account row; its right/bottom CSS values are measured from that
+ * button so update controls or a signed-in account row never overlap it. With
+ * the sidebar collapsed it reuses the same element after the upper-left App /
+ * Edit menu. It is a single `shell.overlay` registration for the whole frame,
+ * never a second copy, so it remains visible on blank and active sessions and
+ * through changes without duplicating.
  * React subscribes to the same factor that drives `zoom`; the slot is optional
  * so shortcuts still activate on older DSH builds without slots.
  */
@@ -73,6 +76,10 @@ window.__ModuleLoader__.load({
     // opt-in by factor so narrower windows retain the host's overlay fallback.
     const PACKED_DOCK_MIN = 1.85;
     const DOCK_ATTR = 'data-page-zoom-dock';
+    const MORE_RIGHT = '--dsh-page-zoom-more-right';
+    const MORE_BOTTOM = '--dsh-page-zoom-more-bottom';
+    const MORE_INSET = 12;
+    const READOUT_HEIGHT = 24;
 
     const round = (value) => Math.round(value * 100) / 100;
     const clamp = (value) => Math.min(MAX, Math.max(MIN, round(value)));
@@ -193,25 +200,31 @@ window.__ModuleLoader__.load({
       }
 
       /*
-       * One quiet percentage badge in the frame-wide overlay layer. On Windows
-       * it sits in the otherwise empty title-bar strip, immediately after the
-       * application/edit menu at the upper left. Both the host title bar and
-       * this DOM badge zoom together, so fixed CSS offsets keep their spacing:
-       * expanded sidebar menu ends at x=146, badge starts at x=156; the collapsed
-       * title bar inserts a 28px New Session control, shifts the menu to x=182,
-       * and the badge follows to x=192. top:8px centres its 24px height on the
-       * 28px menu buttons at y=6..34. The percentage is its entire visible
-       * content: no icon, caption, second copy or accent-filled pill. Leaving
-       * 100% only strengthens the label and hairline border. Other platforms do
-       * not share this Windows title-bar geometry, so the readout stays hidden
-       * there instead of overlapping their own app chrome.
+       * One quiet percentage badge in the frame-wide overlay layer. With the
+       * Windows sidebar expanded it overlays the trailing end of the bottom
+       * More/account row, pointer-transparent so the row still clicks normally.
+       * The runtime measures that button and supplies the right/bottom distances
+       * through custom properties; the CSS fallbacks express the normal 280px
+       * sidebar (8px inset + 12px visual inset, 10px bottom gutter + 12px half
+       * of the 32px row height minus 12px half of this 24px badge). If the row
+       * grows update/connection controls or the account is signed in, the button
+       * width or height changes and the measured variables keep the badge inside
+       * it, right-aligned and vertically centred.
+       *
+       * When the sidebar is collapsed, the same element moves to the title-bar
+       * strip just after the App / Edit menu: the host inserts a 28px New
+       * Session control and pushes the menu right edge to x=182, so the badge
+       * starts at x=192 on the same y=6..34 line. The percentage is its entire
+       * visible content: no icon, caption, second copy or accent-filled pill.
+       * Leaving 100% only strengthens the label and hairline border. Other
+       * platforms do not share this Windows geometry, so it stays hidden there.
        */
       .dsh-page-zoom-readout{
         display:none;
         position:absolute;
         z-index:30;
         top:8px;
-        left:156px;
+        left:192px;
         box-sizing:border-box;
         flex:none;
         align-items:center;
@@ -238,8 +251,11 @@ window.__ModuleLoader__.load({
       html[data-windows-titlebar] .dsh-page-zoom-readout{
         display:inline-flex;
       }
-      html[data-windows-titlebar]:has([data-sidebar-collapsed="true"]) .dsh-page-zoom-readout{
-        left:192px;
+      html[data-windows-titlebar]:not(:has([data-sidebar-collapsed="true"])) .dsh-page-zoom-readout{
+        top:auto;
+        left:auto;
+        right:var(--dsh-page-zoom-more-right, calc(100% - var(--dsh-windows-sidebar-width, 280px) + 20px));
+        bottom:var(--dsh-page-zoom-more-bottom, 14px);
       }
       html[data-page-zoom] .dsh-page-zoom-readout{
         border-color:var(--dsw-alias-border-l2);
@@ -389,10 +405,85 @@ window.__ModuleLoader__.load({
           }, value);
         }
 
+        let measureMore = () => {};
         ctx.effect(() => {
           applyFactor(factor);
           return () => applyFactor(1);
         }, 'page-zoom: apply');
+        ctx.effect(() => {
+          // The optional More-row anchor needs the real host button rectangle:
+          // its width shrinks when update/connection controls appear and its
+          // height grows for a signed-in account. The CSS fallbacks still work
+          // when this seam is absent, and older hosts without slots skip it.
+          if (typeof document.querySelector !== 'function'
+            || typeof window.addEventListener !== 'function'
+            || typeof ResizeObserver !== 'function'
+            || typeof MutationObserver !== 'function') return;
+          const root = document.documentElement;
+          if (root === null) return;
+          let button = null;
+          let frame = 0;
+          const resizeObserver = new ResizeObserver(() => schedule());
+          const clear = () => {
+            root.style.removeProperty(MORE_RIGHT);
+            root.style.removeProperty(MORE_BOTTOM);
+          };
+          const requestFrame = typeof window.requestAnimationFrame === 'function'
+            ? window.requestAnimationFrame.bind(window)
+            : (callback) => setTimeout(callback, 16);
+          const cancelFrame = typeof window.cancelAnimationFrame === 'function'
+            ? window.cancelAnimationFrame.bind(window)
+            : clearTimeout;
+          const measure = () => {
+            if (!root.hasAttribute('data-windows-titlebar')) {
+              clear();
+              return;
+            }
+            const candidate = document.querySelector('button[data-signed-out]');
+            const layer = document.querySelector('[data-shell-overlay]');
+            if (candidate === null || layer === null) {
+              clear();
+              return;
+            }
+            if (candidate !== button) {
+              resizeObserver.disconnect();
+              button = candidate;
+              resizeObserver.observe(button);
+            }
+            const rect = button.getBoundingClientRect();
+            const area = layer.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0 || area.width <= 0 || area.height <= 0) return;
+            const scale = Number.parseFloat(getComputedStyle(root).zoom) || 1;
+            const right = (area.right - rect.right) / scale + MORE_INSET;
+            const bottom = (area.bottom - (rect.top + rect.bottom) / 2) / scale - READOUT_HEIGHT / 2;
+            if (!Number.isFinite(right) || !Number.isFinite(bottom) || right < 0 || bottom < 0) return;
+            root.style.setProperty(MORE_RIGHT, `${right.toFixed(2)}px`);
+            root.style.setProperty(MORE_BOTTOM, `${bottom.toFixed(2)}px`);
+          };
+          const schedule = () => {
+            if (frame !== 0) return;
+            frame = requestFrame(() => {
+              frame = 0;
+              measure();
+            });
+          };
+          measureMore = measure;
+          const mutationObserver = new MutationObserver(schedule);
+          mutationObserver.observe(root, { childList: true, subtree: true });
+          window.addEventListener('resize', schedule);
+          measure();
+          return () => {
+            measureMore = () => {};
+            mutationObserver.disconnect();
+            resizeObserver.disconnect();
+            window.removeEventListener('resize', schedule);
+            if (frame !== 0) {
+              cancelFrame(frame);
+              frame = 0;
+            }
+            clear();
+          };
+        }, 'page-zoom: sidebar readout anchor');
         ctx.effect(() => () => { factorListeners.clear(); }, 'page-zoom: indicator listeners');
 
         const setFactor = (value) => {
@@ -401,6 +492,7 @@ window.__ModuleLoader__.load({
           factor = next;
           writeFactor(next);
           applyFactor(next);
+          measureMore();
           for (const listener of [...factorListeners]) listener();
         };
 

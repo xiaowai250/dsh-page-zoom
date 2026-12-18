@@ -145,6 +145,7 @@ const READ = `(() => {
     const style = getComputedStyle(node);
     const r = box(node);
     const layer = node.closest('[data-shell-overlay]');
+    const hit = document.elementFromPoint(r.cx, r.cy);
     return {
       tag: node.tagName,
       className: node.getAttribute('class'),
@@ -173,6 +174,8 @@ const READ = `(() => {
       inOverlayLayer: layer !== null,
       layerBox: layer === null ? null : box(layer),
       pointerEvents: style.pointerEvents,
+      hitInsideReadout: hit?.closest('[data-page-zoom-indicator]') !== null && hit !== null,
+      hitButtonAria: hit?.closest('button')?.getAttribute('aria-label') ?? null,
     };
   });
   const visibleButton = (label) => {
@@ -194,6 +197,48 @@ const READ = `(() => {
     }
   };
   visit(document);
+  const bottomButtons = [...document.querySelectorAll('button')].filter((node) => {
+    const r = node.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.top > innerHeight * 0.55 && r.left < innerWidth * 0.4;
+  }).map((node) => ({
+    aria: node.getAttribute('aria-label'),
+    text: node.innerText.replace(/\s+/gu, ' ').trim(),
+    rect: box(node),
+    display: getComputedStyle(node).display,
+  }));
+  const more = [...document.querySelectorAll('button')].find((node) =>
+    node.getAttribute('aria-label') === '账号菜单' && node.getBoundingClientRect().width > 0);
+  const moreParent = more?.parentElement ?? null;
+  const moreRow = moreParent === null ? null : {
+    tag: moreParent.tagName,
+    cls: String(moreParent.className),
+    rect: box(moreParent),
+    children: [...moreParent.children].map((child) => ({
+      tag: child.tagName,
+      cls: String(child.className).slice(0, 80),
+      aria: child.getAttribute('aria-label'),
+      text: child.textContent.trim().slice(0, 30),
+      rect: box(child),
+      display: getComputedStyle(child).display,
+    })),
+    parentTag: moreParent.parentElement?.tagName ?? null,
+    parentCls: String(moreParent.parentElement?.className ?? '').slice(0, 80),
+    accountRoot: moreParent.parentElement === null ? null : box(moreParent.parentElement),
+    container: moreParent.parentElement?.parentElement?.parentElement == null ? null : {
+      tag: moreParent.parentElement.parentElement.parentElement.tagName,
+      cls: String(moreParent.parentElement.parentElement.parentElement.className).slice(0, 80),
+      rect: box(moreParent.parentElement.parentElement.parentElement),
+      children: [...moreParent.parentElement.parentElement.parentElement.children].map((child) => ({
+        tag: child.tagName,
+        cls: String(child.className).slice(0, 80),
+        aria: child.getAttribute('aria-label'),
+        text: child.textContent.trim().slice(0, 30),
+        rect: box(child),
+        display: getComputedStyle(child).display,
+      })),
+    },
+  };
+  const frame = document.querySelector('[data-sidebar-collapsed], [data-rightbar-collapsed]');
   return {
     viewport: { width: innerWidth, height: innerHeight },
     document: { width: root.scrollWidth, height: root.scrollHeight },
@@ -207,6 +252,24 @@ const READ = `(() => {
     visible: rows.filter((row) => row.visible),
     sidebarToggle: visibleButton('收起侧边栏') ?? visibleButton('打开侧边栏'),
     titleChrome,
+    bottomButtons,
+    moreRow,
+    moreRightVar: root.style.getPropertyValue('--dsh-page-zoom-more-right'),
+    moreBottomVar: root.style.getPropertyValue('--dsh-page-zoom-more-bottom'),
+    moreSelectorMatches: document.querySelectorAll('button[data-signed-out]').length,
+    moreButtonAttributes: more?.getAttributeNames().map((name) => name + '=' + more.getAttribute(name)) ?? [],
+    diagnostics: {
+      resizeObserver: typeof ResizeObserver,
+      mutationObserver: typeof MutationObserver,
+      querySelector: typeof document.querySelector,
+      layer: document.querySelector('[data-shell-overlay]') !== null,
+    },
+    frame: frame === null ? null : {
+      cls: String(frame.className).slice(0, 80),
+      sidebarWidthVar: getComputedStyle(frame).getPropertyValue('--dsh-windows-sidebar-width').trim(),
+      inlineStyle: frame.getAttribute('style'),
+      rect: box(frame),
+    },
   };
 })()`
 
@@ -299,9 +362,9 @@ async function main() {
     const baseline = m.visible[0]
     check('页面只有一个读数节点，内容严格只有「100%」', m.rows.length === 1 && baseline.innerText === '100%' && baseline.textContent === '100%', `nodes=${m.rows.length} text=${JSON.stringify(baseline.innerText)}`)
     check('没有放大镜、图标、标题文字或额外子元素', baseline.childElements === 0 && baseline.svgDescendants === 0 && baseline.tag === 'SPAN', `tag=${baseline.tag} children=${baseline.childElements} svg=${baseline.svgDescendants}`)
-    const baselineMenu = menuBarOf(m)
-    check('读数由帧级覆盖层承载，紧跟在左上角「应用 / 编辑」菜单之后 10px', baseline.inOverlayLayer && baseline.layerBox !== null && baselineMenu !== null && Math.abs(baseline.rect.left - baselineMenu.right - 10) <= 0.6 && Math.abs(baseline.rect.left - 156) <= 0.6 && baseline.rect.top >= 0 && baseline.rect.bottom <= 40, `badge=${baseline.rect.left.toFixed(1)}..${baseline.rect.right.toFixed(1)} × ${baseline.rect.top.toFixed(1)}..${baseline.rect.bottom.toFixed(1)} menubar=${baselineMenu.left.toFixed(1)}..${baselineMenu.right.toFixed(1)} gap=${(baseline.rect.left - baselineMenu.right).toFixed(1)} viewport=${m.viewport.width}×${m.viewport.height}`)
-    check('徽标与「应用 / 编辑」菜单垂直居中，仍在同一标题栏行', Math.abs((baseline.rect.top + baseline.rect.bottom) / 2 - (baselineMenu.top + baselineMenu.bottom) / 2) <= 0.6 && Math.abs((baselineMenu.bottom - baselineMenu.top) - 28) <= 0.6, `badgeCenterY=${((baseline.rect.top + baseline.rect.bottom) / 2).toFixed(2)} menuCenterY=${((baselineMenu.top + baselineMenu.bottom) / 2).toFixed(2)}`)
+    const baselineMore = moreButtonOf(m)
+    check('侧栏展开时徽标落在左下角「更多」按钮内部、距按钮右缘 12px', baseline.inOverlayLayer && baselineMore !== null && Math.abs(baseline.rect.right - (baselineMore.right - 12)) <= 0.6 && baseline.rect.left > baselineMore.left && baseline.rect.right < baselineMore.right && baseline.rect.top > baselineMore.top && baseline.rect.bottom < baselineMore.bottom, `badge=${baseline.rect.left.toFixed(1)}..${baseline.rect.right.toFixed(1)} × ${baseline.rect.top.toFixed(1)}..${baseline.rect.bottom.toFixed(1)} more=${baselineMore?.left.toFixed(1)}..${baselineMore?.right.toFixed(1)} × ${baselineMore?.top.toFixed(1)}..${baselineMore?.bottom.toFixed(1)} rightInset=${baselineMore === null ? '-' : (baselineMore.right - baseline.rect.right).toFixed(1)}`)
+    check('徽标在「更多」按钮内垂直居中，且点击穿透仍命中该按钮', baselineMore !== null && Math.abs((baseline.rect.top + baseline.rect.bottom) / 2 - (baselineMore.top + baselineMore.bottom) / 2) <= 0.6 && baseline.hitInsideReadout === false && baseline.hitButtonAria === '账号菜单' && baseline.pointerEvents === 'none', `badgeCenterY=${((baseline.rect.top + baseline.rect.bottom) / 2).toFixed(2)} moreCenterY=${baselineMore === null ? '-' : ((baselineMore.top + baselineMore.bottom) / 2).toFixed(2)} hit=${baseline.hitButtonAria} through=${!baseline.hitInsideReadout} vars=${m.moreRightVar}/${m.moreBottomVar}`)
     check('小徽标为 24px 高、紧凑圆角、克制的中性主题色', Math.abs(baseline.rect.height - 24) <= 0.6 && baseline.rect.width >= 44 && baseline.rect.width <= 56 && baseline.borderRadius === '8px' && baseline.fontSize === '12px' && baseline.fontWeight === '500' && baseline.fontVariantNumeric === 'tabular-nums', `size=${baseline.rect.width.toFixed(1)}×${baseline.rect.height.toFixed(1)} radius=${baseline.borderRadius} font=${baseline.fontSize}/${baseline.fontWeight} color=${baseline.color} bg=${baseline.background} border=${baseline.borderColor}`)
     check('原生 status 语义和无障碍名称完整，但视觉上不加描述', baseline.role === 'status' && baseline.ariaLive === 'polite' && baseline.ariaAtomic === 'true' && baseline.ariaLabel === '当前界面缩放：100%' && baseline.title.includes('界面缩放 100%') && baseline.title.includes('Ctrl+Alt+0') && baseline.tabIndex === -1 && baseline.pointerEvents === 'none', `role=${baseline.role} aria=${baseline.ariaLabel} pe=${baseline.pointerEvents}`)
     await cdp.screenshot('100-header.png')
@@ -313,7 +376,7 @@ async function main() {
     m = await settle(cdp, (v) => v.collapsed && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '100%', 'collapsed 100%, still exactly one')
     report.evidence.at100Collapsed = m
     const collapsedMenu = menuBarOf(m)
-    check('收起侧栏后仍只有一个「100%」，并跟随左移后的应用/编辑菜单', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '100%' && m.visible[0].inOverlayLayer && collapsedMenu !== null && Math.abs(m.visible[0].rect.left - collapsedMenu.right - 10) <= 0.6 && Math.abs(m.visible[0].rect.left - 192) <= 0.6 && Math.abs(m.visible[0].rect.left - baseline.rect.left - 36) <= 0.6, `visible=${m.visible.length} rect=${m.visible[0]?.rect.left.toFixed(1)}..${m.visible[0]?.rect.right.toFixed(1)} menuRight=${collapsedMenu?.right.toFixed(1)}`)
+    check('收起侧栏后仍是同一个「100%」，改贴标题栏应用/编辑菜单之后 10px', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '100%' && m.visible[0].inOverlayLayer && collapsedMenu !== null && Math.abs(m.visible[0].rect.left - collapsedMenu.right - 10) <= 0.6 && Math.abs(m.visible[0].rect.left - 192) <= 0.6 && Math.abs(m.visible[0].rect.top - 8) <= 0.6, `visible=${m.visible.length} rect=${m.visible[0]?.rect.left.toFixed(1)}..${m.visible[0]?.rect.right.toFixed(1)} top=${m.visible[0]?.rect.top.toFixed(1)} menuRight=${collapsedMenu?.right.toFixed(1)}`)
     check('收起/展开切换不创建第二份读数节点', documentCountIsOne(m) && m.rows[0].childElements === 0)
 
     // ── Real chords while collapsed: the single badge follows every value ──
@@ -359,13 +422,30 @@ async function main() {
     // ── Expand at 160% (the user's screenshot value): still one readout, no sidebar footer copy ──
     await clickAria(cdp, '打开侧边栏')
     m = await settle(cdp, (v) => !v.collapsed && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '100%', 'expanded again')
-    const expandedAgainMenu = menuBarOf(m)
-    check('重新展开侧栏：读数仍只有一个，并回到菜单右侧 156px 起点', m.rows.length === 1 && m.visible[0].inOverlayLayer && expandedAgainMenu !== null && Math.abs(m.visible[0].rect.left - 156) <= 0.6 && Math.abs(m.visible[0].rect.left - expandedAgainMenu.right - 10) <= 0.6, `rows=${m.rows.length} text=${m.visible[0].innerText} left=${m.visible[0].rect.left.toFixed(1)} menuRight=${expandedAgainMenu?.right.toFixed(1)}`)
+    // The disposable instance happens to advertise an optional desktop update
+    // control in the same row. Hide it to exercise the user's full-width More
+    // row: ResizeObserver must widen the measured anchor and keep the badge at
+    // the row's trailing edge, while still not blocking the button.
+    report.updateControlHiddenForFullRow = await cdp.evaluate(`(() => {
+      const button = document.querySelector('button[aria-label="新版本"]');
+      if (button === null) return false;
+      button.style.display = 'none';
+      return true;
+    })()`)
+    m = await settle(cdp, (v) => {
+      if (v.collapsed || v.rows.length !== 1 || v.visible.length !== 1 || v.visible[0].value !== '100%') return false;
+      const more = moreButtonOf(v);
+      return more !== null && Math.abs(v.visible[0].rect.right - (more.right - 12)) <= 0.6 && v.visible[0].rect.left > more.left;
+    }, 'full-width More row anchor')
+    const fullMore = moreButtonOf(m)
+    check('可选更新按钮隐藏后「更多」铺满整行，徽标自动移到整行右端 12px', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].inOverlayLayer && fullMore !== null && Math.abs(m.visible[0].rect.right - (fullMore.right - 12)) <= 0.6 && m.visible[0].rect.left > fullMore.left && Math.abs((m.visible[0].rect.top + m.visible[0].rect.bottom) / 2 - (fullMore.top + fullMore.bottom) / 2) <= 0.6 && m.visible[0].hitButtonAria === '账号菜单' && m.visible[0].hitInsideReadout === false, `badge=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} more=${fullMore?.left.toFixed(1)}..${fullMore?.right.toFixed(1)} rightInset=${fullMore === null ? '-' : (fullMore.right - m.visible[0].rect.right).toFixed(1)} hit=${m.visible[0].hitButtonAria} vars=${m.moreRightVar}/${m.moreBottomVar}`)
+    report.evidence.at100FullMore = m
+    await cdp.screenshot('100-more-row.png')
     for (let step = 0; step < 6; step += 1) await press(cdp, '=')
     m = await settle(cdp, (v) => v.marker && v.stored === '1.6' && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '160%', '160% expanded, one readout')
     report.evidence.at160Expanded = m
-    const menu160 = menuBarOf(m)
-    check('160% 展开侧栏时仍只有应用/编辑菜单后的一个「160%」徽标', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && m.visible[0].childElements === 0 && m.visible[0].inOverlayLayer && menu160 !== null && Math.abs(m.visible[0].rect.left - menu160.right - 16) <= 1 && Math.abs(m.visible[0].rect.left - 249.6) <= 1 && m.visible[0].rect.top >= 0 && m.visible[0].rect.bottom <= m.viewport.height && m.document.width <= m.viewport.width + 1 && m.document.height <= m.viewport.height + 1, `text=${m.visible[0].innerText} rect=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} × ${m.visible[0].rect.top.toFixed(1)}..${m.visible[0].rect.bottom.toFixed(1)} menuRight=${menu160?.right.toFixed(1)}`)
+    const more160 = moreButtonOf(m)
+    check('160% 展开侧栏时仍只有「更多」按钮右端的一个「160%」徽标', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && m.visible[0].childElements === 0 && m.visible[0].inOverlayLayer && more160 !== null && Math.abs(m.visible[0].rect.right - (more160.right - 12 * 1.6)) <= 1 && m.visible[0].rect.left > more160.left && m.visible[0].rect.right < more160.right && Math.abs((m.visible[0].rect.top + m.visible[0].rect.bottom) / 2 - (more160.top + more160.bottom) / 2) <= 0.8 && m.visible[0].hitButtonAria === '账号菜单' && m.visible[0].hitInsideReadout === false && m.visible[0].rect.top >= 0 && m.visible[0].rect.bottom <= m.viewport.height && m.document.width <= m.viewport.width + 1 && m.document.height <= m.viewport.height + 1, `text=${m.visible[0].innerText} rect=${m.visible[0].rect.left.toFixed(1)}..${m.visible[0].rect.right.toFixed(1)} × ${m.visible[0].rect.top.toFixed(1)}..${m.visible[0].rect.bottom.toFixed(1)} more=${more160?.left.toFixed(1)}..${more160?.right.toFixed(1)}×${more160?.top.toFixed(1)}..${more160?.bottom.toFixed(1)} rightInset=${more160 === null ? '-' : (more160.right - m.visible[0].rect.right).toFixed(1)} hit=${m.visible[0].hitButtonAria} vars=${m.moreRightVar}/${m.moreBottomVar}`)
     await cdp.screenshot('160-header.png')
 
     // Collapse and expand once more at 160%; transient rendering must still contain one node.
@@ -378,14 +458,15 @@ async function main() {
     check('160% 侧栏收起动画过程中采样 5 次，始终只有 1 个可见节点', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].value === '160%')
     await clickAria(cdp, '打开侧边栏')
     m = await settle(cdp, (v) => !v.collapsed && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '160%', '160 re-expanded')
-    const menu160Again = menuBarOf(m)
-    check('160% 重新展开后没有残留重复徽标，位置重新贴合菜单', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && menu160Again !== null && Math.abs(m.visible[0].rect.left - menu160Again.right - 16) <= 1, `left=${m.visible[0].rect.left.toFixed(1)} menuRight=${menu160Again?.right.toFixed(1)}`)
+    const more160Again = moreButtonOf(m)
+    check('160% 重新展开后没有残留重复徽标，并重新贴回「更多」右端', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && more160Again !== null && Math.abs(m.visible[0].rect.right - (more160Again.right - 12 * 1.6)) <= 1 && m.visible[0].hitButtonAria === '账号菜单' && m.visible[0].hitInsideReadout === false, `badgeRight=${m.visible[0].rect.right.toFixed(1)} moreRight=${more160Again?.right.toFixed(1)} inset=${more160Again === null ? '-' : (more160Again.right - m.visible[0].rect.right).toFixed(1)} hit=${m.visible[0].hitButtonAria}`)
 
     // ── Reload persistence through the same single slot ──
     await cdp.send('Page.reload', { ignoreCache: true })
     m = await settle(cdp, (v) => v.marker && v.stored === '1.6' && v.rows.length === 1 && v.visible.length === 1 && v.visible[0].value === '160%', 'restored 160% after reload', 30000)
     report.evidence.afterReload = m
-    check('刷新后直接恢复唯一的「160%」徽标，无需重新按键', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && m.visible[0].ariaLabel === '当前界面缩放：160%' && Math.abs(Number(m.zoom) - 1.6) < 0.001 && m.stored === '1.6' && m.factor === '1.6', `text=${m.visible[0].innerText} zoom=${m.zoom} stored=${m.stored}`)
+    const moreReload = moreButtonOf(m)
+    check('刷新后直接恢复唯一的「160%」徽标，并重新测量「更多」右端锚点', m.rows.length === 1 && m.visible.length === 1 && m.visible[0].innerText === '160%' && m.visible[0].ariaLabel === '当前界面缩放：160%' && Math.abs(Number(m.zoom) - 1.6) < 0.001 && m.stored === '1.6' && m.factor === '1.6' && moreReload !== null && !m.collapsed && Math.abs(m.visible[0].rect.right - (moreReload.right - 12 * 1.6)) <= 1 && m.visible[0].hitInsideReadout === false, `text=${m.visible[0].innerText} zoom=${m.zoom} stored=${m.stored} badgeRight=${m.visible[0].rect.right.toFixed(1)} moreRight=${moreReload?.right.toFixed(1)} vars=${m.moreRightVar}/${m.moreBottomVar}`)
     await press(cdp, '0')
     m = await settle(cdp, (v) => v.visible.length === 1 && v.visible[0].value === '100%' && !v.marker, 'final reset')
     check('收尾复位：唯一徽标回到「100%」，恢复基线颜色', m.rows.length === 1 && m.visible[0].innerText === '100%' && m.visible[0].color === baseline.color && m.visible[0].background === baseline.background && m.stored === '1', `text=${m.visible[0].innerText} color=${m.visible[0].color}`)
@@ -409,6 +490,11 @@ function menuBarOf(measurement) {
   if (row === undefined) return null
   const [left, top, right, bottom] = row.rect
   return { left, top, right, bottom }
+}
+
+function moreButtonOf(measurement) {
+  const button = measurement.moreRow?.children.find((child) => child.aria === '账号菜单')
+  return button?.rect ?? null
 }
 
 function documentCountIsOne(measurement) {
